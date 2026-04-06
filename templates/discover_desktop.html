@@ -1,0 +1,452 @@
+{% extends "base.html" %}
+{% block title %}Flowpilot Discover{% endblock %}
+
+{% block drawer_actions %}
+<a href="{{ url_for('discover') }}">Discover</a>
+<a href="{{ url_for('home') }}">Organizer Panel</a>
+<a href="{{ url_for('organizers_league') }}">Organizer League</a>
+<a href="{{ url_for('organizer_passport_builder') }}">Organizer Passport</a>
+{% endblock %}
+
+{% block content %}
+<style>
+  .discover-pc {
+    display: grid;
+    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr) minmax(260px, 320px);
+    gap: 28px;
+    align-items: start;
+  }
+
+  .discover-pc-card {
+    background: #f7fbff;
+    border: 1px solid rgba(17, 83, 127, 0.12);
+    border-radius: 30px;
+    box-shadow: 0 20px 46px rgba(10, 55, 90, 0.1);
+  }
+
+  .discover-pc-left,
+  .discover-pc-right {
+    position: sticky;
+    top: 110px;
+  }
+
+  .discover-pc-nav {
+    padding: 26px 22px;
+  }
+
+  .discover-pc-nav ul {
+    margin: 0;
+    padding-left: 26px;
+    display: grid;
+    gap: 20px;
+    font-size: 1.1rem;
+  }
+
+  .discover-pc-nav a,
+  .discover-pc-nav button {
+    color: #0d2740;
+    text-decoration: none;
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .discover-pc-center {
+    display: grid;
+    gap: 18px;
+  }
+
+  .discover-pc-header {
+    padding: 8px 0 0;
+  }
+
+  .discover-pc-header h1 {
+    margin: 0 0 10px;
+    font-size: clamp(1.8rem, 3vw, 2.9rem);
+    line-height: 0.95;
+    color: #092540;
+  }
+
+  .discover-pc-stories {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    padding: 2px 2px 8px;
+  }
+
+  .discover-pc-stories::-webkit-scrollbar {
+    height: 8px;
+  }
+
+  .discover-pc-stories::-webkit-scrollbar-thumb {
+    background: rgba(17, 83, 127, 0.22);
+    border-radius: 999px;
+  }
+
+  .discover-pc-story {
+    min-width: 92px;
+    text-decoration: none;
+    color: #0d2740;
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+  }
+
+  .discover-pc-story-ring {
+    width: 92px;
+    height: 92px;
+    border-radius: 50%;
+    border: 3px solid rgba(17, 83, 127, 0.82);
+    background: linear-gradient(180deg, #fafdff 0%, #ddeaf6 100%);
+    display: grid;
+    place-items: center;
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+
+  .discover-pc-story-name {
+    width: 100%;
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .discover-pc-posts {
+    display: grid;
+    gap: 20px;
+  }
+
+  .discover-pc-post {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .discover-pc-post-inner {
+    padding: 16px 16px 14px;
+  }
+
+  .discover-pc-post-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 10px;
+  }
+
+  .discover-pc-post-id {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .discover-pc-avatar {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    border: 3px solid rgba(17, 83, 127, 0.78);
+    overflow: hidden;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(180deg, #ffffff 0%, #dfeef7 100%);
+    color: #0f7894;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  .discover-pc-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .discover-pc-user-meta {
+    min-width: 0;
+  }
+
+  .discover-pc-user-meta strong,
+  .discover-pc-user-meta a {
+    display: block;
+    color: #0d2740;
+    text-decoration: none;
+    font-size: 1.05rem;
+    line-height: 1.05;
+  }
+
+  .discover-pc-role {
+    color: #45647f;
+    font-size: 0.88rem;
+    margin-top: 2px;
+  }
+
+  .discover-pc-follow form {
+    margin: 0;
+  }
+
+  .discover-pc-follow button {
+    border: none;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #08233d 0%, #155f88 100%);
+    color: #fff;
+    font-weight: 700;
+    padding: 10px 18px;
+    min-width: 108px;
+    font-size: 0.95rem;
+  }
+
+  .discover-pc-media {
+    border: 2px solid rgba(10, 48, 78, 0.75);
+    border-radius: 0;
+    overflow: hidden;
+    background: #eef5fb;
+    min-height: 280px;
+  }
+
+  .discover-pc-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .discover-pc-caption {
+    margin: 10px 2px 0;
+    color: #23425c;
+    font-size: 0.95rem;
+  }
+
+  .discover-pc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 16px 0;
+  }
+
+  .discover-pc-actions form {
+    margin: 0;
+  }
+
+  .discover-pc-pill {
+    border-radius: 16px;
+    padding: 8px 14px;
+    border: 1px solid rgba(17, 83, 127, 0.25);
+    background: #f4f9fd;
+    color: #0d2740;
+    font-weight: 600;
+    font-size: 0.88rem;
+  }
+
+  .discover-pc-pill.active {
+    background: #d8ebf9;
+    border-color: rgba(17, 83, 127, 0.45);
+  }
+
+  .discover-pc-comment-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 12px 16px 16px;
+  }
+
+  .discover-pc-comment-form input {
+    min-width: 0;
+  }
+
+  .discover-pc-side-stack {
+    display: grid;
+    gap: 24px;
+  }
+
+  .discover-pc-side-card {
+    padding: 24px 22px;
+    min-height: 320px;
+  }
+
+  .discover-pc-side-card h2 {
+    margin: 0 0 20px;
+    font-size: 1.2rem;
+    color: #092540;
+    letter-spacing: 0.02em;
+  }
+
+  .discover-pc-side-card ul {
+    margin: 0;
+    padding-left: 22px;
+    display: grid;
+    gap: 16px;
+  }
+
+  .discover-pc-side-card a {
+    color: #0d6786;
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .discover-pc-empty {
+    padding: 28px;
+    color: #45647f;
+  }
+
+  @media (max-width: 1180px) {
+    .discover-pc {
+      grid-template-columns: 1fr;
+    }
+
+    .discover-pc-left,
+    .discover-pc-right {
+      position: static;
+    }
+  }
+</style>
+
+<section class="discover-pc">
+  <aside class="discover-pc-left">
+    <article class="discover-pc-card discover-pc-nav">
+      <ul>
+        <li><a href="{{ url_for('home') }}">ORGANISOR</a></li>
+        <li><a href="{{ url_for('discover_saved_posts') }}">SAVED</a></li>
+        <li><button type="button" id="discover-search-jump">SEARCH</button></li>
+      </ul>
+    </article>
+  </aside>
+
+  <main class="discover-pc-center">
+    <section class="discover-pc-header">
+      <h1>BLINKS</h1>
+      <div class="discover-pc-stories">
+        {% for row in top_tournaments[:8] %}
+        <a class="discover-pc-story" href="{% if row.token %}{{ url_for('public_tournament', token=row.token) }}{% else %}#{% endif %}">
+          <span class="discover-pc-story-ring">{{ row.name[:2] }}</span>
+          <span class="discover-pc-story-name">{{ row.name }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="discover-pc-posts" id="discover-feed">
+      {% if posts %}
+      {% for p in posts %}
+      <article class="discover-pc-card discover-pc-post" data-followed="{{ '1' if p.is_following else '0' }}">
+        <div class="discover-pc-post-inner">
+          <div class="discover-pc-post-head">
+            <div class="discover-pc-post-id">
+              <div class="discover-pc-avatar">
+                {% if p.creator_avatar_url %}
+                <img src="{{ p.creator_avatar_url }}" alt="{{ p.creator_name }}">
+                {% else %}
+                <span>{{ p.creator_name[:1] }}</span>
+                {% endif %}
+              </div>
+              <div class="discover-pc-user-meta">
+                <strong><a href="{{ url_for('discover_creator_profile', creator_slug=p.creator_slug) }}">{{ p.creator_name }}</a></strong>
+                <div class="discover-pc-role">{{ p.creator_role|title }}</div>
+                {% if p.tournament_tag %}
+                <div class="hint">#{{ p.tournament_tag }}</div>
+                {% endif %}
+              </div>
+            </div>
+            <div class="discover-pc-follow">
+              <form method="post" action="{{ url_for('discover_follow_creator', creator_slug=p.creator_slug) }}">
+                <button type="submit">{% if p.is_following %}Following{% else %}Follow{% endif %}</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="discover-pc-media">
+            {% if p.image_url %}
+            <img src="{{ p.image_url }}" alt="Post image">
+            {% else %}
+            <div class="discover-pc-empty">No media attached.</div>
+            {% endif %}
+          </div>
+
+          {% if p.caption %}
+          <p class="discover-pc-caption">{{ p.caption }}</p>
+          {% endif %}
+        </div>
+
+        <div class="discover-pc-actions">
+          <form method="post" action="{{ url_for('discover_like_post', post_id=p.id) }}">
+            <button type="submit" class="discover-pc-pill {% if p.is_liked %}active{% endif %}">Like {{ p.likes_count }}</button>
+          </form>
+          <form method="post" action="{{ url_for('discover_save_post', post_id=p.id) }}">
+            <button type="submit" class="discover-pc-pill {% if p.is_saved %}active{% endif %}">Save {{ p.saves_count }}</button>
+          </form>
+          <span class="discover-pc-pill">{{ p.comments_count }} Comments</span>
+          <span class="discover-pc-pill">{{ p.created_at }}</span>
+        </div>
+
+        <form method="post" action="{{ url_for('discover_comment_post', post_id=p.id) }}" class="discover-pc-comment-form">
+          <input name="comment" type="text" maxlength="280" placeholder="Write a comment">
+          <button type="submit">Comment</button>
+        </form>
+      </article>
+      {% endfor %}
+      {% else %}
+      <article class="discover-pc-card discover-pc-post">
+        <div class="discover-pc-empty">No posts yet.</div>
+      </article>
+      {% endif %}
+    </section>
+  </main>
+
+  <aside class="discover-pc-right">
+    <section class="discover-pc-side-stack">
+      <article class="discover-pc-card discover-pc-side-card">
+        <h2>TOP TOURNAMENTS</h2>
+        {% if top_tournaments %}
+        <ul>
+          {% for row in top_tournaments[:8] %}
+          <li>
+            <strong>{{ row.name }}</strong>
+            <div class="hint">Teams {{ row.teams }} | Matches {{ row.matches }} | Views {{ row.views }}</div>
+            {% if row.token %}
+            <a href="{{ url_for('public_tournament', token=row.token) }}">Open</a>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="discover-pc-empty">No tournaments available.</div>
+        {% endif %}
+      </article>
+
+      <article class="discover-pc-card discover-pc-side-card">
+        <h2>TOP ORGANISORS</h2>
+        {% if top_organizers %}
+        <ul>
+          {% for org in top_organizers[:8] %}
+          <li>
+            <strong>{{ org.display_name }}</strong>
+            <div class="hint">Tier {{ org.score.tier }} | Score {{ org.score.final }}</div>
+            <a href="{{ url_for('organizer_passport_public', slug=org.slug) }}">View Passport</a>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="discover-pc-empty">No organizers published yet.</div>
+        {% endif %}
+      </article>
+    </section>
+  </aside>
+</section>
+
+<script>
+  (function () {
+    const jumpButton = document.getElementById("discover-search-jump");
+    const stories = document.querySelector(".discover-pc-stories");
+    if (jumpButton && stories) {
+      jumpButton.addEventListener("click", function () {
+        stories.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    }
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Home - Tournament Manager{% endblock %}
+
+{% block drawer_actions %}
+<a href="{{ url_for('organizer_passport_builder') }}">Organizer Passport</a>
+<a href="{{ url_for('organizers_league') }}">Organizer League</a>
+<a href="{{ url_for('discover') }}" target="_blank">Discover</a>
+{% if passport_slug %}
+<a href="{{ url_for('organizer_passport_public', slug=passport_slug) }}" target="_blank">Public Passport</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell">
+  <div class="hero-line">
+    <h1>Welcome to flowpilot</h1>
+  </div>
+  <div class="hero-line">
+    <h2>My Tournaments</h2>
+  </div>
+
+  {% if my_tournaments %}
+    <div class="tournament-bars">
+      {% for row in my_tournaments %}
+      <article class="tournament-bar">
+        <a class="bar-link" href="{{ url_for('tournament', tournament=row.name) }}">{{ row.name }}</a>
+        <form method="post" action="{{ url_for('delete_tournament', tournament=row.name) }}" onsubmit="return confirm('Delete {{ row.name }}?')">
+          <button class="danger small" type="submit">Delete</button>
+        </form>
+      </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="hint center">No tournaments yet. Create your first one below.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Organizer Passport</h2>
+  <p class="hint">Create one public organizer identity that lists all your tournaments and credibility stats.</p>
+  <a class="inline-nav-link" href="{{ url_for('organizer_passport_builder') }}">Open Organizer Passport Builder</a>
+  <a class="inline-nav-link" href="{{ url_for('organizers_league') }}">Open Organizer League Table</a>
+  {% if passport_slug %}
+  <a class="inline-nav-link" target="_blank" href="{{ url_for('organizer_passport_public', slug=passport_slug) }}">Open Public Passport</a>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Universal Team Panels</h2>
+  <p class="hint">Create permanent team identities with one code. Organizers can link that code and push tournament performance into the same team profile.</p>
+  <a class="inline-nav-link" href="{{ url_for('team_panel_home') }}">Open Team Panels</a>
+  {% if my_team_panels %}
+  <div class="tournament-bars" style="margin-top:16px;">
+    {% for row in my_team_panels[:6] %}
+    <article class="tournament-bar">
+      <a class="bar-link" href="{{ url_for('team_panel_detail', code=row.code) }}">{{ row.name }}</a>
+      <span class="hint">{{ row.code }}</span>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+<section class="card create-card">
+  <h2>Create Tournament</h2>
+  <form method="post" action="{{ url_for('create_tournament') }}">
+    <label>Tournament Name</label>
+    <input name="name" type="text" placeholder="Enter name" required>
+
+    <label>Format</label>
+    <select name="mode">
+      <option value="tournament" selected>Tournament (no team cap)</option>
+      <option value="scrim">Scrim (max 20 teams)</option>
+    </select>
+
+    <label>Teams (one per line or comma-separated)</label>
+    <textarea name="teams" rows="6" placeholder="Team Alpha&#10;Team Bravo&#10;Team Charlie"></textarea>
+    <p class="hint">In Scrim mode, you can create and keep a maximum of 20 teams.</p>
+
+    <button type="submit">Create Tournament</button>
+  </form>
+</section>
+{% endblock %}

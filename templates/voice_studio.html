@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ tournament }} - Voice Studio{% endblock %}
+
+{% block drawer_actions %}
+{% include "_tournament_drawer.html" %}
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell page-hero menu-host">
+  <button class="drawer-toggle menu-lines-btn" type="button" aria-label="Open menu">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="4" cy="6" r="1.2"></circle><circle cx="4" cy="12" r="1.2"></circle><circle cx="4" cy="18" r="1.2"></circle>
+      <line x1="8" y1="6" x2="20" y2="6"></line><line x1="8" y1="12" x2="20" y2="12"></line><line x1="8" y1="18" x2="20" y2="18"></line>
+    </svg>
+  </button>
+  <div class="hero-line"><h1>{{ tournament }}</h1></div>
+  <div class="hero-line"><h2>Pro Voice Studio</h2></div>
+</section>
+
+<section class="split">
+  <article class="card">
+    <h2>Voice Preset</h2>
+    <form method="post" action="{{ url_for('voice_studio_set_style', tournament=tournament) }}">
+      <input type="hidden" name="next" value="{{ url_for('voice_studio_page', tournament=tournament) }}">
+      <label>Select Style</label>
+      <select name="voice_style">
+        {% for key, meta in voice_presets.items() %}
+        <option value="{{ key }}" {% if studio.voice_style == key %}selected{% endif %}>{{ meta.label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit">Save Style</button>
+    </form>
+  </article>
+
+  <article class="card">
+    <h2>Pronunciation Dictionary</h2>
+    <p class="hint">Example: DRX -> dee ar ex, S8UL -> soul</p>
+    <form method="post" action="{{ url_for('voice_studio_add_pronunciation', tournament=tournament) }}">
+      <input type="hidden" name="next" value="{{ url_for('voice_studio_page', tournament=tournament) }}">
+      <label>Original Term</label>
+      <input name="term" type="text" required>
+      <label>How To Speak</label>
+      <input name="spoken" type="text" required>
+      <button type="submit">Add / Update</button>
+    </form>
+  </article>
+</section>
+
+<section class="card">
+  <h2>Saved Pronunciations</h2>
+  {% set items = studio.pronunciations.items() %}
+  {% if items %}
+  <table>
+    <thead><tr><th>Term</th><th>Spoken Form</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for term, spoken in items %}
+      <tr>
+        <td>{{ term }}</td>
+        <td>{{ spoken }}</td>
+        <td>
+          <form method="post" action="{{ url_for('voice_studio_delete_pronunciation', tournament=tournament) }}">
+            <input type="hidden" name="next" value="{{ url_for('voice_studio_page', tournament=tournament) }}">
+            <input type="hidden" name="term" value="{{ term }}">
+            <button class="danger" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>No custom pronunciations yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}Flowpilot Discover{% endblock %}
+
+{% block drawer_actions %}
+<a href="{{ url_for('discover') }}">Discover</a>
+<a href="{{ url_for('home') }}">Organizer Panel</a>
+<a href="{{ url_for('organizers_league') }}">Organizer League</a>
+<a href="{{ url_for('organizer_passport_builder') }}">Organizer Passport</a>
+{% endblock %}
+
+{% block content %}
+<section class="social-app-shell menu-host">
+  <button class="drawer-toggle menu-lines-btn" type="button" aria-label="Open menu">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="4" cy="6" r="1.2"></circle><circle cx="4" cy="12" r="1.2"></circle><circle cx="4" cy="18" r="1.2"></circle>
+      <line x1="8" y1="6" x2="20" y2="6"></line><line x1="8" y1="12" x2="20" y2="12"></line><line x1="8" y1="18" x2="20" y2="18"></line>
+    </svg>
+  </button>
+
+  <aside class="social-side-left social-left-rail">
+    <article class="card social-panel social-brand-card">
+      <h2>Flowpilot Social</h2>
+      <p class="hint">Discover, follow and engage.</p>
+      <ul class="plain social-nav-list">
+        <li><strong>Home</strong></li>
+        <li>Explore</li>
+        <li>Messages</li>
+        <li>Saved</li>
+        <li>Profiles</li>
+      </ul>
+    </article>
+
+    <article class="card social-panel">
+      <h2>Create Post</h2>
+      <form method="post" action="{{ url_for('discover_create_post') }}" enctype="multipart/form-data">
+        <label>Creator Name</label>
+        <input name="creator_name" type="text" value="{{ viewer_name }}" placeholder="Team/Organizer name" required>
+        <label>Role</label>
+        <select name="creator_role">
+          <option value="player">Player</option>
+          <option value="team">Team</option>
+          <option value="organizer">Organizer</option>
+        </select>
+        <label>Caption</label>
+        <textarea name="caption" rows="3" placeholder="Share your update"></textarea>
+        <label>Tournament Tag</label>
+        <input name="tournament_tag" type="text" placeholder="FINALS S4">
+        <label>Photo</label>
+        <input name="image" type="file" accept=".png,.jpg,.jpeg,.webp" required>
+        <button type="submit">Publish Post</button>
+      </form>
+    </article>
+  </aside>
+
+  <main class="social-feed-main">
+    <section class="card social-top-strip">
+      <div class="social-top-head">
+        <div>
+          <h1>Blinks</h1>
+          <p class="hint">Scroll tournaments, creators, and live community updates.</p>
+        </div>
+      </div>
+      <div class="stories-row">
+        {% for row in top_tournaments[:8] %}
+        <a class="story-chip" href="{% if row.token %}{{ url_for('public_tournament', token=row.token) }}{% else %}#{% endif %}">
+          <span class="story-avatar">{{ row.name[:2] }}</span>
+          <span class="story-name">{{ row.name }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card feed-shell">
+      <div class="feed-headline">
+        <h2>Community Feed</h2>
+        <div class="feed-controls">
+          <button id="feed-all" type="button" class="feed-filter active">All</button>
+          <button id="feed-following" type="button" class="feed-filter">Following</button>
+        </div>
+      </div>
+
+      {% if posts %}
+      {% for p in posts %}
+      <article class="card feed-post" data-followed="{{ '1' if p.is_following else '0' }}">
+        <div class="feed-head">
+          <div>
+            <strong><a href="{{ url_for('discover_creator_profile', creator_slug=p.creator_slug) }}">{{ p.creator_name }}</a></strong>
+            <span class="role-pill role-{{ p.creator_role|lower }}">{{ p.creator_role }}</span>
+            {% if p.tournament_tag %}
+            <div class="hint">#{{ p.tournament_tag }}</div>
+            {% endif %}
+          </div>
+          <div class="hint">{{ p.created_at }}</div>
+        </div>
+
+        {% if p.image_url %}
+        <img src="{{ p.image_url }}" alt="Post image" class="feed-image">
+        {% endif %}
+        {% if p.caption %}
+        <p class="feed-caption">{{ p.caption }}</p>
+        {% endif %}
+
+        <div class="feed-actions">
+          <form method="post" action="{{ url_for('discover_like_post', post_id=p.id) }}">
+            <button type="submit" class="action-chip {% if p.is_liked %}active{% endif %}">Like ({{ p.likes_count }})</button>
+          </form>
+          <form method="post" action="{{ url_for('discover_save_post', post_id=p.id) }}">
+            <button type="submit" class="action-chip {% if p.is_saved %}active{% endif %}">Save ({{ p.saves_count }})</button>
+          </form>
+          <form method="post" action="{{ url_for('discover_follow_creator', creator_slug=p.creator_slug) }}">
+            <button type="submit" class="action-chip {% if p.is_following %}active{% endif %}">
+              {% if p.is_following %}Unfollow{% else %}Follow{% endif %} ({{ p.followers_count }})
+            </button>
+          </form>
+        </div>
+
+        <form method="post" action="{{ url_for('discover_comment_post', post_id=p.id) }}" class="feed-comment-form">
+          <label>Comment</label>
+          <input name="comment" type="text" maxlength="280" placeholder="Write a comment">
+          <button type="submit">Add Comment</button>
+        </form>
+
+        {% if p.comments %}
+        <div class="feed-comments">
+          {% for c in p.comments[-3:] %}
+          <p class="hint"><strong>{{ c.user }}:</strong> {{ c.text }}</p>
+          {% endfor %}
+          <p class="hint">Comments: {{ p.comments_count }}</p>
+        </div>
+        {% endif %}
+      </article>
+      {% endfor %}
+      {% else %}
+      <p>No posts yet. Create the first post.</p>
+      {% endif %}
+    </section>
+  </main>
+
+  <aside class="social-side-right social-right-rail">
+    <article class="card social-panel">
+      <h2>Trending Tournaments</h2>
+      {% if top_tournaments %}
+      <ul class="plain">
+        {% for row in top_tournaments[:8] %}
+        <li>
+          <strong>{{ row.rank }}. {{ row.name }}</strong>
+          <div class="hint">Teams {{ row.teams }} • Matches {{ row.matches }} • Views {{ row.views }}</div>
+          {% if row.token %}
+          <a class="inline-nav-link" href="{{ url_for('public_tournament', token=row.token) }}">Open</a>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p>No tournaments available.</p>
+      {% endif %}
+    </article>
+
+    <article class="card social-panel">
+      <h2>Top Organizers</h2>
+      {% if top_organizers %}
+      <ul class="plain">
+        {% for org in top_organizers[:8] %}
+        <li>
+          <strong>#{{ org.rank }} {{ org.display_name }}</strong>
+          <div class="hint">Tier {{ org.score.tier }} • Score {{ org.score.final }}</div>
+          <a class="inline-nav-link" href="{{ url_for('organizer_passport_public', slug=org.slug) }}">View Passport</a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p>No organizers published yet.</p>
+      {% endif %}
+    </article>
+  </aside>
+</section>
+
+<script>
+  (function () {
+    const allBtn = document.getElementById("feed-all");
+    const followingBtn = document.getElementById("feed-following");
+    const cards = Array.from(document.querySelectorAll(".feed-post"));
+    if (!allBtn || !followingBtn || !cards.length) return;
+
+    function showAll() {
+      cards.forEach((c) => (c.style.display = ""));
+      allBtn.classList.add("active");
+      followingBtn.classList.remove("active");
+    }
+
+    function showFollowing() {
+      cards.forEach((c) => {
+        const yes = c.getAttribute("data-followed") === "1";
+        c.style.display = yes ? "" : "none";
+      });
+      allBtn.classList.remove("active");
+      followingBtn.classList.add("active");
+    }
+
+    allBtn.addEventListener("click", showAll);
+    followingBtn.addEventListener("click", showFollowing);
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Recruitment Board{% endblock %}
+
+{% block drawer_actions %}
+<a href="{{ url_for('recruitment_board') }}">Recruitment</a>
+<a href="{{ url_for('team_panel_home') }}">Team Panels</a>
+<a href="{{ url_for('team_directory') }}">Team Directory</a>
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell">
+  <div class="hero-line"><h1>Recruitment Board</h1></div>
+  <div class="hero-line"><h2>Teams and players can post availability and hiring needs</h2></div>
+</section>
+
+<section class="split">
+  <article class="card">
+    <h2>Create Recruitment Post</h2>
+    <form method="post" action="{{ url_for('recruitment_create') }}">
+      <label>Type</label>
+      <select name="mode">
+        <option value="team">Team Hiring</option>
+        <option value="player">Player Looking For Team</option>
+      </select>
+      <label>Title</label>
+      <input type="text" name="title" placeholder="Need IGL for finals split" required>
+      <label>Role</label>
+      <input type="text" name="role" placeholder="IGL / Entry / Support">
+      <label>Region</label>
+      <input type="text" name="region" placeholder="India / SEA / EU">
+      <label>Team Code (optional)</label>
+      <input type="text" name="team_code" placeholder="FP-ABC123">
+      <label>Details</label>
+      <textarea name="details" rows="5" placeholder="Requirements, experience, contact instructions"></textarea>
+      <button type="submit">Publish Recruitment Post</button>
+    </form>
+  </article>
+
+  <article class="card">
+    <h2>Live Board</h2>
+    {% if posts %}
+    <ul class="plain">
+      {% for row in posts %}
+      <li>
+        <strong>{{ row.title }}</strong>
+        <div class="hint">{{ row.mode|title }} | {{ row.role or '-' }} | {{ row.region or '-' }}</div>
+        <div>{{ row.details }}</div>
+        <div class="hint">By {{ row.owner }} on {{ row.created_at }}</div>
+        <div class="hint">Status: {{ 'Active' if row.active else 'Closed' }}</div>
+        {% if auth_logged_in and auth_user.username == row.owner %}
+        <form method="post" action="{{ url_for('recruitment_toggle', post_id=row.id) }}">
+          <button type="submit">{{ 'Close' if row.active else 'Reopen' }}</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="hint">No recruitment posts yet.</p>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}

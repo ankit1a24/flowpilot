@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Team Directory{% endblock %}
+
+{% block drawer_actions %}
+<a href="{{ url_for('discover') }}">Discover</a>
+<a href="{{ url_for('team_directory') }}">Team Directory</a>
+<a href="{{ url_for('team_panel_home') }}">Team Panels</a>
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell">
+  <div class="hero-line">
+    <h1>Team Directory</h1>
+  </div>
+  <div class="hero-line">
+    <h2>Search universal teams and view global ranking</h2>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Search Teams</h2>
+  <form method="get" action="{{ url_for('team_directory') }}">
+    <label>Search</label>
+    <input type="text" name="q" value="{{ query }}" placeholder="Team name, tag, region">
+    <button type="submit">Search</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Global Team Ranking</h2>
+  {% if teams %}
+  <table>
+    <thead>
+      <tr>
+        <th>Rank</th>
+        <th>Team</th>
+        <th>Region</th>
+        <th>Status</th>
+        <th>Wins</th>
+        <th>Points</th>
+        <th>Kills</th>
+        <th>Followers</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in teams %}
+      <tr>
+        <td>{{ row.rank }}</td>
+        <td><a href="{{ url_for('public_team_panel', code=row.code) }}">{{ row.name }}</a></td>
+        <td>{{ row.region or '-' }}</td>
+        <td>{{ row.status|title }}</td>
+        <td>{{ row.totals.wins }}</td>
+        <td>{{ row.totals.points }}</td>
+        <td>{{ row.totals.kills }}</td>
+        <td>{{ row.followers_count }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="hint">No teams found.</p>
+  {% endif %}
+</section>
+{% endblock %}

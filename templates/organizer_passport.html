@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Organizer Passport{% endblock %}
+
+{% block drawer_actions %}
+<a href="{{ url_for('home') }}">Home</a>
+<a href="{{ url_for('organizer_passport_builder') }}">Organizer Passport</a>
+<a href="{{ url_for('organizers_league') }}">Organizer League</a>
+{% if passport.slug %}
+<a href="{{ url_for('organizer_passport_public', slug=passport.slug) }}" target="_blank">Public Passport</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell page-hero menu-host">
+  <button class="drawer-toggle menu-lines-btn" type="button" aria-label="Open menu">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="4" cy="6" r="1.2"></circle><circle cx="4" cy="12" r="1.2"></circle><circle cx="4" cy="18" r="1.2"></circle>
+      <line x1="8" y1="6" x2="20" y2="6"></line><line x1="8" y1="12" x2="20" y2="12"></line><line x1="8" y1="18" x2="20" y2="18"></line>
+    </svg>
+  </button>
+  <div class="hero-line"><h1>Organizer Passport</h1></div>
+  <div class="hero-line"><h2>Your Public Credibility Profile</h2></div>
+</section>
+
+<section class="split">
+  <article class="card">
+    <h2>Profile Setup</h2>
+    <form method="post" action="{{ url_for('organizer_passport_save') }}">
+      <label>Display Name</label>
+      <input type="text" name="display_name" value="{{ passport.display_name }}" required>
+
+      <label>Tagline</label>
+      <input type="text" name="tagline" value="{{ passport.tagline }}" placeholder="Esports tournament operator">
+
+      <label>Bio</label>
+      <textarea name="bio" rows="4" placeholder="Tell people about your organizer identity">{{ passport.bio }}</textarea>
+
+      <label>Public Slug</label>
+      <input type="text" name="slug" value="{{ passport.slug }}" placeholder="my-esports-org">
+
+      <label>Discord Link</label>
+      <input type="url" name="discord_link" value="{{ passport.discord_link }}" placeholder="https://discord.gg/...">
+
+      <label>Contact Email</label>
+      <input type="email" name="contact_email" value="{{ passport.contact_email }}" placeholder="team@org.com">
+
+      <label><input type="checkbox" name="show_only_public" {% if passport.show_only_public %}checked{% endif %}> Show only tournaments with public links</label>
+      <button type="submit">Save Passport</button>
+    </form>
+  </article>
+
+  <article class="card">
+    <h2>Share</h2>
+    <label>Public Passport URL</label>
+    <input type="text" readonly value="{{ share_url }}">
+    <a class="inline-nav-link" target="_blank" href="{{ url_for('organizer_passport_public', slug=passport.slug) }}">Open Public Passport</a>
+    <a class="inline-nav-link" href="{{ url_for('organizers_league') }}">Open Organizer League</a>
+    <ul class="plain">
+      <li>Total Tournaments: {{ totals.tournaments }}</li>
+      <li>Total Teams Hosted: {{ totals.teams }}</li>
+      <li>Total Matches Recorded: {{ totals.matches }}</li>
+      <li>Total Public Views: {{ totals.public_views }}</li>
+      <li>Total Exports: {{ totals.exports }}</li>
+      <li>Live Public Links: {{ totals.public_links }}</li>
+    </ul>
+  </article>
+</section>
+
+<section class="card">
+  <h2>Tournament Portfolio</h2>
+  {% if tournaments %}
+  <table>
+    <thead>
+      <tr><th>Tournament</th><th>Teams</th><th>Matches</th><th>Public Views</th><th>Exports</th><th>Public Page</th></tr>
+    </thead>
+    <tbody>
+      {% for row in tournaments %}
+      <tr>
+        <td><a href="{{ url_for('tournament', tournament=row.name) }}">{{ row.name }}</a></td>
+        <td>{{ row.team_count }}</td>
+        <td>{{ row.match_count }}</td>
+        <td>{{ row.public_views }}</td>
+        <td>{{ row.exports }}</td>
+        <td>
+          {% if row.public_token %}
+          <a target="_blank" href="{{ url_for('public_tournament', token=row.public_token) }}">Open</a>
+          {% else %}
+          Private
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>No tournaments yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

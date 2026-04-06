@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+
+exports/
+static/uploads/
+
+data/*.json
+data/tournaments/
+
+!data/.gitkeep
+!data/tournaments/.gitkeep

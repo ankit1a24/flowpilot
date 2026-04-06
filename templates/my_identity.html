@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Your Identity - Flowpilot{% endblock %}
+
+{% block drawer_actions %}
+<a href="{{ url_for('discover') }}">Discover</a>
+<a href="{{ url_for('home') }}">Organizer Panel</a>
+<a href="{{ url_for('organizer_passport_builder') }}">Public Passport</a>
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell page-hero menu-host">
+  <button class="drawer-toggle menu-lines-btn" type="button" aria-label="Open menu">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="4" cy="6" r="1.2"></circle><circle cx="4" cy="12" r="1.2"></circle><circle cx="4" cy="18" r="1.2"></circle>
+      <line x1="8" y1="6" x2="20" y2="6"></line><line x1="8" y1="12" x2="20" y2="12"></line><line x1="8" y1="18" x2="20" y2="18"></line>
+    </svg>
+  </button>
+  <div class="hero-line"><h1>Your Identity</h1></div>
+  <div class="hero-line"><h2>{{ profile.name }}</h2></div>
+</section>
+
+<section class="card">
+  {% if profile.avatar_url %}
+  <img src="{{ profile.avatar_url }}" alt="{{ profile.name }} profile picture" class="team-logo">
+  {% endif %}
+  <div class="social-mini-stats">
+    <span>{{ total_posts }} Posts</span>
+    <span>{{ followers_count }} Followers</span>
+    <span>{{ following_count }} Following</span>
+  </div>
+  {% if profile.bio %}
+  <p>{{ profile.bio }}</p>
+  {% else %}
+  <p class="hint">Add a bio to introduce yourself.</p>
+  {% endif %}
+  <a class="inline-nav-link" href="{{ url_for('organizer_passport_builder') }}">View / Edit Public Passport</a>
+</section>
+
+<section class="card">
+  <h2>Edit Profile</h2>
+  <form method="post" action="{{ url_for('my_identity_update') }}" enctype="multipart/form-data">
+    <label>Identity Name</label>
+    <input name="name" type="text" value="{{ profile.name }}" maxlength="40" required>
+    <label>Bio</label>
+    <textarea name="bio" rows="4" maxlength="300" placeholder="Write your bio">{{ profile.bio }}</textarea>
+    <label>Profile Picture (optional)</label>
+    <input name="profile_photo" type="file" accept=".png,.jpg,.jpeg,.webp">
+    <button type="submit">Save Profile</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Your Posts</h2>
+  {% if my_posts %}
+    {% for p in my_posts %}
+    <article class="card compact-card">
+      <p class="hint">{{ p.created_at }}</p>
+      {% if p.image_url %}
+      <img src="{{ p.image_url }}" alt="Post image" class="media-preview">
+      {% endif %}
+      {% if p.caption %}
+      <p>{{ p.caption }}</p>
+      {% endif %}
+      <p class="hint">Likes {{ p.likes_count }} | Saves {{ p.saves_count }} | Comments {{ p.comments_count }}</p>
+    </article>
+    {% endfor %}
+  {% else %}
+  <p class="hint">No posts yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flowpilot Discover</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    body { background: #e6eff4; color: #0f2b3a; margin: 0; padding: 0; font-family: sans-serif; }
+    .m-shell { max-width: 430px; margin: 0 auto; padding: 14px 14px 98px; }
+    .m-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .m-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #0f2b3a; }
+    .m-brand img { width: 64px; height: 44px; object-fit: contain; }
+    .m-brand span { font-size: 34px; font-weight: 800; letter-spacing: 0.2px; text-transform: lowercase; }
+    .m-profile { width: 58px; height: 58px; border: 3px solid #59c3e8; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #0f2b3a; text-decoration: none; background: linear-gradient(135deg, #ffffff, #d8ebf5); }
+    .m-profile svg { width: 32px; height: 32px; fill: #0f2b3a; }
+    .m-stories { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 8px 0 16px; }
+    .m-story { text-align: center; text-decoration: none; color: #0f2b3a; }
+    .m-story-dot { width: 58px; height: 58px; margin: 0 auto 6px; border: 3px solid #59c3e8; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; background: linear-gradient(135deg, #1d79be, #4dc6f1); color: #fff; }
+    .m-story-name { font-size: 11px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .m-feed { display: flex; flex-direction: column; gap: 18px; }
+    .m-post-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .m-post-ident { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .m-avatar { width: 42px; height: 42px; border: 3px solid #59c3e8; border-radius: 50%; flex: 0 0 auto; background: #fff; overflow: hidden; display:flex; align-items:center; justify-content:center; }
+    .m-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .m-meta { min-width: 0; }
+    .m-name { font-size: 20px; line-height: 1; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .m-role { font-size: 14px; line-height: 1.1; font-weight: 700; color: #4f6f82; }
+    .m-follow { border-radius: 999px; background: #117f8a; color: #fff; border: 2px solid #117f8a; padding: 7px 18px; font-size: 14px; font-weight: 700; }
+    .m-media { border: 3px solid #b8d9e6; border-radius: 14px; aspect-ratio: 16 / 11; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .m-media img { width: 100%; height: 100%; object-fit: cover; }
+    .m-media-empty { font-size: 14px; font-weight: 700; letter-spacing: .2px; color: #5f7785; }
+    .m-actions { display: flex; gap: 8px; margin-top: 8px; }
+    .m-actions button { flex: 1; border: 2px solid #117f8a; background: #fff; color: #117f8a; padding: 6px 8px; font-size: 12px; font-weight: 700; border-radius: 10px; }
+    .m-bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; background: linear-gradient(90deg, #1557a6, #6a2bbf); display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; z-index: 10; }
+    .m-bottom-nav a { color: #fff; text-decoration: none; text-align: center; padding: 10px 4px 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; line-height: 1.1; }
+    .m-bottom-nav .plus { font-size: 30px; line-height: .8; display: block; }
+    .m-bottom-nav a { color: #fff; text-decoration: none; text-align: center; padding: 10px 4px 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; line-height: 1.1; }
+  </style>
+</head>
+<body>
+  <main class="m-shell">
+    <div class="m-top">
+      <a class="m-brand" href="{{ url_for('discover') }}">
+        <img src="{{ url_for('app_logo') }}" alt="Flowpilot">
+        <span>flowpilot</span>
+      </a>
+      <a class="m-profile" href="{{ url_for('my_identity_page') }}" aria-label="Profile">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/>
+        </svg>
+      </a>
+    </div>
+
+    <section class="m-stories">
+      {% for row in top_tournaments[:5] %}
+      <a class="m-story" href="{% if row.token %}{{ url_for('public_tournament', token=row.token) }}{% else %}#{% endif %}">
+        <span class="m-story-dot">{{ row.name[:2] }}</span>
+        <span class="m-story-name">{{ row.name }}</span>
+      </a>
+      {% endfor %}
+    </section>
+
+    <section class="m-feed">
+      {% for p in posts %}
+      <article>
+        <div class="m-post-head">
+          <div class="m-post-ident">
+            <span class="m-avatar">
+              {% if p.creator_avatar_url %}
+              <img src="{{ p.creator_avatar_url }}" alt="{{ p.creator_name }}">
+              {% else %}
+              <span style="font-size:13px;font-weight:700;color:#117f8a;">{{ p.creator_name[:1] }}</span>
+              {% endif %}
+            </span>
+            <div class="m-meta">
+              <div class="m-name">{{ p.creator_name }}</div>
+              <div class="m-role">{{ p.creator_role }}</div>
+            </div>
+          </div>
+          <form method="post" action="{{ url_for('discover_follow_creator', creator_slug=p.creator_slug) }}">
+            <button type="submit" class="m-follow">{% if p.is_following %}Following{% else %}Follow{% endif %}</button>
+          </form>
+        </div>
+        <div class="m-media">
+          {% if p.image_url %}
+          <img src="{{ p.image_url }}" alt="Post image">
+          {% else %}
+          <span class="m-media-empty">No Media</span>
+          {% endif %}
+        </div>
+        <div class="m-actions">
+          <form method="post" action="{{ url_for('discover_like_post', post_id=p.id) }}"><button type="submit">Like {{ p.likes_count }}</button></form>
+          <form method="post" action="{{ url_for('discover_save_post', post_id=p.id) }}"><button type="submit">Save {{ p.saves_count }}</button></form>
+        </div>
+      </article>
+      {% else %}
+      <article>
+        <div class="m-media"><span class="m-media-empty">No Posts Yet</span></div>
+      </article>
+      {% endfor %}
+    </section>
+
+  </main>
+
+  <nav class="m-bottom-nav">
+    <a href="{{ url_for('discover_mobile_tournaments') }}">Top Tournaments</a>
+    <a href="{{ url_for('discover_mobile_create') }}"><span class="plus">+</span>Create</a>
+    <a href="{{ url_for('discover_mobile_organizers') }}">Top Organisors</a>
+  </nav>
+</body>
+</html>

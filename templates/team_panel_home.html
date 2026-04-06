@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Team Panels{% endblock %}
+
+{% block drawer_actions %}
+<a href="{{ url_for('home') }}">Organizer Panel</a>
+<a href="{{ url_for('team_panel_home') }}">Team Panels</a>
+<a href="{{ url_for('team_directory') }}">Team Directory</a>
+<a href="{{ url_for('discover') }}">Discover</a>
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell">
+  <div class="hero-line">
+    <h1>Universal Team Panels</h1>
+  </div>
+  <div class="hero-line">
+    <h2>Create one permanent profile and reuse it across organizers</h2>
+  </div>
+</section>
+
+<section class="split">
+  <article class="card">
+    <h2>Create Team Panel</h2>
+    <form method="post" action="{{ url_for('team_panel_home') }}">
+      <label>Team Name</label>
+      <input type="text" name="name" placeholder="DRX ESP" required>
+
+      <label>Short Tag</label>
+      <input type="text" name="tag" placeholder="DRX">
+
+      <label>Manager / Owner</label>
+      <input type="text" name="manager" placeholder="Manager name">
+
+      <label>Region</label>
+      <input type="text" name="region" placeholder="India / SEA / EU">
+
+      <label>Bio</label>
+      <textarea name="bio" rows="4" placeholder="Team identity, achievements, vibe"></textarea>
+
+      <label>Roster (one per line or comma-separated)</label>
+      <textarea name="roster" rows="5" placeholder="Player 1&#10;Player 2&#10;Player 3&#10;Player 4"></textarea>
+
+      <button type="submit">Create Team Panel</button>
+    </form>
+  </article>
+
+  <article class="card">
+    <h2>My Team Panels</h2>
+    {% if teams %}
+    <div class="tournament-bars">
+      {% for row in teams %}
+      <article class="tournament-bar">
+        <a class="bar-link" href="{{ url_for('team_panel_detail', code=row.code) }}">{{ row.name }}</a>
+        <span class="hint">{{ row.code }}</span>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="hint">No team panels yet.</p>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Sign In - Flowpilot{% endblock %}
+
+{% block content %}
+<section class="card create-card">
+  <h2>Local Login</h2>
+  <p class="hint">Use local accounts for testing multiple profiles.</p>
+
+  <div class="split">
+    <article class="card">
+      <h3>Sign In</h3>
+      <form method="post" action="{{ url_for('auth_signin') }}">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <label>Username</label>
+        <input name="username" type="text" placeholder="Enter username" required>
+        <label>Password</label>
+        <input name="password" type="password" placeholder="Enter password" required>
+        <button type="submit">Sign In</button>
+      </form>
+    </article>
+    <article class="card">
+      <h3>Create Account</h3>
+      <form method="post" action="{{ url_for('auth_signup') }}">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <label>Username</label>
+        <input name="username" type="text" placeholder="Min 3 chars" required>
+        <label>Password</label>
+        <input name="password" type="password" placeholder="Min 6 chars" required>
+        <label>Role</label>
+        <select name="role">
+          <option value="player">Player</option>
+          <option value="organizer">Organizer</option>
+        </select>
+        <button type="submit">Create Account</button>
+      </form>
+    </article>
+  </div>
+
+  {% if google_ready %}
+  <p class="hint mt-10">Google login is still available for later use.</p>
+  <a class="inline-nav-link" href="{{ url_for('auth_google_start', next=next_url) }}">Continue with Google</a>
+  {% endif %}
+</section>
+{% endblock %}

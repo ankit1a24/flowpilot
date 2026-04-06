@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ tournament }} - Head To Head{% endblock %}
+
+{% block drawer_actions %}
+{% include "_tournament_drawer.html" %}
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell page-hero menu-host">
+  <button class="drawer-toggle menu-lines-btn" type="button" aria-label="Open menu">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="4" cy="6" r="1.2"></circle>
+      <circle cx="4" cy="12" r="1.2"></circle>
+      <circle cx="4" cy="18" r="1.2"></circle>
+      <line x1="8" y1="6" x2="20" y2="6"></line>
+      <line x1="8" y1="12" x2="20" y2="12"></line>
+      <line x1="8" y1="18" x2="20" y2="18"></line>
+    </svg>
+  </button>
+  <div class="hero-line">
+    <h1>Head To Head</h1>
+  </div>
+  <div class="hero-line">
+    <h2>{{ tournament }}</h2>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Compare Teams</h2>
+  <form method="post">
+    <label>Team A</label>
+    <select name="team_a" required>
+      <option value="">Select team</option>
+      {% for team in team_names %}
+      <option value="{{ team }}" {% if selected_a == team %}selected{% endif %}>{{ team }}</option>
+      {% endfor %}
+    </select>
+
+    <label>Team B</label>
+    <select name="team_b" required>
+      <option value="">Select team</option>
+      {% for team in team_names %}
+      <option value="{{ team }}" {% if selected_b == team %}selected{% endif %}>{{ team }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Compare</button>
+  </form>
+</section>
+
+{% if result %}
+<section class="split">
+  <article class="card">
+    <h2>{{ result.team_a.name }}</h2>
+    <ul class="plain">
+      <li>Points: {{ result.team_a.points }}</li>
+      <li>Kills: {{ result.team_a.kills }}</li>
+      <li>Matches: {{ result.team_a.matches }}</li>
+      <li>Top 3: {{ result.team_a.top3 }}</li>
+      <li>Momentum: {{ result.team_a.momentum }} ({{ result.team_a.recent_avg }})</li>
+    </ul>
+  </article>
+  <article class="card">
+    <h2>{{ result.team_b.name }}</h2>
+    <ul class="plain">
+      <li>Points: {{ result.team_b.points }}</li>
+      <li>Kills: {{ result.team_b.kills }}</li>
+      <li>Matches: {{ result.team_b.matches }}</li>
+      <li>Top 3: {{ result.team_b.top3 }}</li>
+      <li>Momentum: {{ result.team_b.momentum }} ({{ result.team_b.recent_avg }})</li>
+    </ul>
+  </article>
+</section>
+
+<section class="card">
+  <h2>Direct Matchups</h2>
+  <ul class="plain">
+    <li>Matches Together: {{ result.direct.matches }}</li>
+    <li>{{ result.team_a.name }} Wins: {{ result.direct.a_wins }}</li>
+    <li>{{ result.team_b.name }} Wins: {{ result.direct.b_wins }}</li>
+    <li>{{ result.team_a.name }} Avg Placement: {{ result.direct.a_avg_place }}</li>
+    <li>{{ result.team_b.name }} Avg Placement: {{ result.direct.b_avg_place }}</li>
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ profile.name }} - {{ tournament }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero-shell page-hero">
+      <div class="hero-line"><h1>{{ profile.name }}</h1></div>
+      <div class="hero-line"><h2>{{ tournament }} Public Team Card</h2></div>
+    </section>
+    <section class="card">
+      <a class="inline-nav-link" href="{{ url_for('public_tournament', token=token) }}">Back to Public Hub</a>
+      <a class="inline-nav-link" href="{{ url_for('public_team_club', token=token, team_name=profile.name) }}">Open Fan Club Page</a>
+      <ul class="plain">
+        <li>Points: {{ profile.points }}</li>
+        <li>Kills: {{ profile.kills }}</li>
+        <li>Matches: {{ profile.matches }}</li>
+        <li>Top 3: {{ profile.top3 }}</li>
+        <li>Avg Kills: {{ profile.avg_kills }}</li>
+        <li>Avg Placement: {{ profile.avg_placement }}</li>
+        <li>Best Kills: {{ profile.best_kills }}</li>
+        <li>Momentum: {{ profile.momentum.trend }}</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

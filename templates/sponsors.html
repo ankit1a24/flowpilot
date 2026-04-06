@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}{{ tournament }} - Sponsors{% endblock %}
+
+{% block drawer_actions %}
+{% include "_tournament_drawer.html" %}
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell page-hero menu-host">
+  <button class="drawer-toggle menu-lines-btn" type="button" aria-label="Open menu">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="4" cy="6" r="1.2"></circle><circle cx="4" cy="12" r="1.2"></circle><circle cx="4" cy="18" r="1.2"></circle>
+      <line x1="8" y1="6" x2="20" y2="6"></line><line x1="8" y1="12" x2="20" y2="12"></line><line x1="8" y1="18" x2="20" y2="18"></line>
+    </svg>
+  </button>
+  <div class="hero-line"><h1>{{ tournament }}</h1></div>
+  <div class="hero-line"><h2>Sponsor Intelligence</h2></div>
+</section>
+
+<section class="split">
+  <article class="card">
+    <h2>Add Sponsor</h2>
+    <form method="post" action="{{ url_for('add_sponsor', tournament=tournament) }}">
+      <input type="hidden" name="next" value="{{ url_for('sponsors_page', tournament=tournament) }}">
+      <label>Sponsor Name</label>
+      <input name="name" type="text" required>
+      <label>Slot</label>
+      <select name="slot">
+        <option value="overlay">overlay</option>
+        <option value="export">export</option>
+        <option value="public">public</option>
+      </select>
+      <label>CPM Estimate (USD)</label>
+      <input name="cpm" type="number" min="0" step="0.01" value="5">
+      <button type="submit">Add Sponsor</button>
+    </form>
+  </article>
+
+  <article class="card">
+    <h2>Impression Metrics</h2>
+    <ul class="plain">
+      <li>Public Views: {{ metrics.public_views }}</li>
+      <li>Broadcast Events: {{ metrics.broadcast_events }}</li>
+      <li>Completed Exports: {{ metrics.export_jobs_done }}</li>
+      <li>Total Estimated Impressions: {{ total_impressions }}</li>
+    </ul>
+  </article>
+</section>
+
+<section class="card">
+  <h2>Sponsor List</h2>
+  {% if sponsors %}
+  <table>
+    <thead><tr><th>Name</th><th>Slot</th><th>CPM</th><th>Impressions Est</th><th>Value Est</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for s in sponsors %}
+      <tr>
+        <td>{{ s.name }}</td>
+        <td>{{ s.slot }}</td>
+        <td>${{ '%.2f'|format(s.cpm) }}</td>
+        <td>{{ s.impressions_est }}</td>
+        <td>${{ '%.2f'|format(s.value_est) }}</td>
+        <td>
+          <form method="post" action="{{ url_for('delete_sponsor', tournament=tournament) }}">
+            <input type="hidden" name="next" value="{{ url_for('sponsors_page', tournament=tournament) }}">
+            <input type="hidden" name="id" value="{{ s.id }}">
+            <button class="danger" type="submit">Remove</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>No sponsors added yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

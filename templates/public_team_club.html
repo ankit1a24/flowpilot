@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ profile.name }} Fan Club - {{ tournament }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero-shell page-hero">
+      <div class="hero-line"><h1>{{ profile.name }} Fan Club</h1></div>
+      <div class="hero-line"><h2>{{ club.tagline or tournament }}</h2></div>
+    </section>
+
+    <section class="split">
+      <article class="card">
+        {% if logo_url %}
+        <img class="team-logo" src="{{ logo_url }}" alt="{{ profile.name }} logo">
+        {% endif %}
+        <ul class="plain">
+          <li>Followers: {{ club.followers or 0 }}</li>
+          <li>Points: {{ profile.points }}</li>
+          <li>Kills: {{ profile.kills }}</li>
+          <li>Matches: {{ profile.matches }}</li>
+        </ul>
+        <form method="post" action="{{ url_for('public_team_club_follow', token=token, team_name=profile.name) }}">
+          <button type="submit">Follow Team</button>
+        </form>
+      </article>
+
+      <article class="card">
+        <h2>About Team</h2>
+        <p>{{ club.bio or "No fan club bio yet." }}</p>
+        {% if club.join_link %}
+        <a class="inline-nav-link" target="_blank" href="{{ club.join_link }}">Join Fan Community</a>
+        {% endif %}
+        {% if club.social_link %}
+        <a class="inline-nav-link" target="_blank" href="{{ club.social_link }}">Open Team Social</a>
+        {% endif %}
+        <a class="inline-nav-link" href="{{ url_for('public_team_profile', token=token, team_name=profile.name) }}">Back to Team Card</a>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

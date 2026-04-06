@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ passport.display_name }} - Organizer Passport</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero-shell page-hero">
+      <div class="hero-line">
+        <h1>{{ passport.display_name }}</h1>
+      </div>
+      <div class="hero-line">
+        <h2>{{ passport.tagline or "Organizer Passport" }}</h2>
+      </div>
+    </section>
+
+    {% if passport.bio %}
+    <section class="card">
+      <h2>About</h2>
+      <p>{{ passport.bio }}</p>
+    </section>
+    {% endif %}
+
+    <section class="split">
+      <article class="card">
+        <h2>Track Record</h2>
+        <ul class="plain">
+          <li>Total Tournaments: {{ totals.tournaments }}</li>
+          <li>Total Teams Hosted: {{ totals.teams }}</li>
+          <li>Total Matches Recorded: {{ totals.matches }}</li>
+          <li>Total Public Views: {{ totals.public_views }}</li>
+          <li>Total Exports: {{ totals.exports }}</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2>Contact</h2>
+        {% if passport.discord_link %}
+        <a class="inline-nav-link" target="_blank" href="{{ passport.discord_link }}">Join Discord</a>
+        {% endif %}
+        {% if passport.contact_email %}
+        <p>Email: {{ passport.contact_email }}</p>
+        {% endif %}
+      </article>
+    </section>
+
+    <section class="card">
+      <h2>Public Tournament Portfolio</h2>
+      {% if tournaments %}
+      <table>
+        <thead>
+          <tr><th>Tournament</th><th>Teams</th><th>Matches</th><th>Public Views</th><th>Exports</th><th>Link</th></tr>
+        </thead>
+        <tbody>
+          {% for row in tournaments %}
+          <tr>
+            <td>{{ row.name }}</td>
+            <td>{{ row.team_count }}</td>
+            <td>{{ row.match_count }}</td>
+            <td>{{ row.public_views }}</td>
+            <td>{{ row.exports }}</td>
+            <td>
+              {% if row.public_token %}
+              <a target="_blank" href="{{ url_for('public_tournament', token=row.public_token) }}">Open Tournament Page</a>
+              {% else %}
+              Private
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p>No public tournaments available yet.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <p class="hint">Powered by Flowpilot • Build your organizer passport and public tournament links on Flowpilot.</p>
+      <a class="inline-nav-link" href="{{ url_for('organizers_league') }}">View Organizer League Table</a>
+    </section>
+  </main>
+</body>
+</html>

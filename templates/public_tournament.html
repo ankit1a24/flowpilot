@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ tournament }} - Public</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero-shell page-hero">
+      <div class="hero-line">
+        <h1>{{ tournament }}</h1>
+      </div>
+      <div class="hero-line">
+        <h2>{{ public_page.headline or "Public Fan Hub" }}</h2>
+      </div>
+    </section>
+
+    {% if poster_url %}
+    <section class="card">
+      <h2>Official Poster</h2>
+      <img src="{{ poster_url }}" alt="{{ tournament }} poster" class="poster-preview cover">
+    </section>
+    {% endif %}
+
+    {% if public_page.intro %}
+    <section class="card">
+      <h2>Introduction</h2>
+      <p>{{ public_page.intro }}</p>
+    </section>
+    {% endif %}
+
+    {% if public_page.details %}
+    <section class="card">
+      <h2>Tournament Details</h2>
+      <p class="details-pre">{{ public_page.details }}</p>
+    </section>
+    {% endif %}
+
+    {% if public_page.special_teams or public_page.featured_caster %}
+    <section class="card">
+      <h2>Special Features</h2>
+      {% if public_page.special_teams %}
+      <p><strong>Special Teams:</strong> {{ public_page.special_teams }}</p>
+      {% endif %}
+      {% if public_page.featured_caster %}
+      <p><strong>Featured Caster:</strong> {{ public_page.featured_caster }}</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if public_page.discord_link or public_page.register_link or public_page.stream_link %}
+    <section class="card">
+      <h2>Quick Links</h2>
+      {% if public_page.discord_link %}
+      <a class="inline-nav-link" target="_blank" href="{{ public_page.discord_link }}">Join Discord</a>
+      {% endif %}
+      {% if public_page.register_link %}
+      <a class="inline-nav-link" target="_blank" href="{{ public_page.register_link }}">Registration Link</a>
+      {% endif %}
+      {% if public_page.stream_link %}
+      <a class="inline-nav-link" target="_blank" href="{{ public_page.stream_link }}">Watch Stream</a>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <h2>Timeline</h2>
+      <a class="inline-nav-link" href="{{ url_for('public_timeline', token=token) }}">View Match Timeline</a>
+    </section>
+
+    {% if public_page.show_leaderboard %}
+    <section class="card">
+      <h2>Leaderboard</h2>
+      {% if leaderboard_pages and leaderboard_pages[0] %}
+      <div class="lb-slider" data-lb-slider>
+        <div class="lb-slider-head">
+          <button type="button" class="lb-nav" data-lb-prev>&larr; Prev</button>
+          <div class="hint" data-lb-indicator>Page 1 / {{ leaderboard_pages|length }}</div>
+          <button type="button" class="lb-nav" data-lb-next>Next &rarr;</button>
+        </div>
+        {% for page in leaderboard_pages %}
+        <div class="lb-slide {% if loop.first %}active{% endif %}" data-lb-slide>
+          <table>
+            <thead>
+              <tr><th>#</th><th>Team</th><th>Pts</th><th>Kills</th><th>Matches</th><th>Top3</th></tr>
+            </thead>
+            <tbody>
+              {% for row in page %}
+              <tr>
+                <td>{{ row.rank }}</td>
+                <td><a href="{{ url_for('public_team_profile', token=token, team_name=row.team) }}">{{ row.team }}</a></td>
+                <td>{{ row.points }}</td>
+                <td>{{ row.kills }}</td>
+                <td>{{ row.matches }}</td>
+                <td>{{ row.top3 }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p>No leaderboard data yet.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if public_page.show_matches %}
+    <section class="card">
+      <h2>Match Snapshot</h2>
+      {% if matches %}
+      <form method="get">
+        <label>Match Number</label>
+        <select name="match" onchange="this.form.submit()">
+          {% for m in matches %}
+          <option value="{{ m.match }}" {% if selected_no == m.match %}selected{% endif %}>Match {{ m.match }}</option>
+          {% endfor %}
+        </select>
+      </form>
+      {% endif %}
+
+      {% if selected_match %}
+      <table>
+        <thead>
+          <tr><th>Team</th><th>Placement</th><th>Kills</th></tr>
+        </thead>
+        <tbody>
+          {% for r in selected_match.results %}
+          <tr>
+            <td>{{ r.team }}</td>
+            <td>{{ r.placement }}</td>
+            <td>{{ r.kills }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p>No matches available.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if public_page.show_roadmap and public_page.roadmap_stages %}
+    <section class="card">
+      <h2>Tournament Roadmap</h2>
+      {% if public_page.roadmap_updated_at %}
+      <p class="hint">Updated: {{ public_page.roadmap_updated_at }}</p>
+      {% endif %}
+      <table>
+        <thead>
+          <tr><th>Stage</th><th>Start Teams</th><th>Lobbies</th><th>Lobby Size</th><th>Qualify/Lobby</th><th>Next Teams</th></tr>
+        </thead>
+        <tbody>
+          {% for s in public_page.roadmap_stages %}
+          <tr>
+            <td>{{ s.name }}</td>
+            <td>{{ s.start_teams }}</td>
+            <td>{{ s.lobbies }}</td>
+            <td>{{ s.lobby_size }}</td>
+            <td>{{ s.qualifiers }}</td>
+            <td>{{ s.next_teams }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+
+    {% if public_page.show_exports %}
+    <section class="card">
+      <h2>Official Exports</h2>
+      {% if public_exports %}
+        <div class="export-slider" data-export-slider>
+          <div class="lb-slider-head">
+            <button type="button" class="lb-nav" data-exp-prev>&larr; Prev</button>
+            <div class="hint">Slide exports</div>
+            <button type="button" class="lb-nav" data-exp-next>Next &rarr;</button>
+          </div>
+          <div class="export-viewport" data-exp-viewport>
+            <div class="export-gallery">
+        {% for f in public_exports %}
+          {% set fl = f|lower %}
+          <article class="card export-tile">
+            <h3 class="export-title">{{ f }}</h3>
+            {% if fl.endswith('.png') or fl.endswith('.jpg') or fl.endswith('.jpeg') or fl.endswith('.webp') %}
+            <img src="{{ url_for('download_export', filename=f) }}" alt="{{ f }}" class="export-thumb">
+            {% elif fl.endswith('.mp4') %}
+            <video controls class="export-thumb">
+              <source src="{{ url_for('download_export', filename=f) }}" type="video/mp4">
+            </video>
+            {% else %}
+            <p class="hint">File preview only on public page</p>
+            {% endif %}
+          </article>
+        {% endfor %}
+            </div>
+          </div>
+        </div>
+      {% else %}
+      <p>No exports pushed yet.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if public_page.show_voting %}
+    <section class="card">
+      <h2>Fan Voting</h2>
+      <h3>Vote MVP Team</h3>
+      <form method="post" action="{{ url_for('public_vote_mvp', token=token) }}">
+        <label>Team</label>
+        <select name="team" required>
+          {% for row in leaderboard %}
+          <option value="{{ row.team }}">{{ row.team }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit">Vote MVP</button>
+      </form>
+      {% if mvp_votes %}
+      <table class="mt-10">
+        <thead>
+          <tr><th>Team</th><th>Votes</th></tr>
+        </thead>
+        <tbody>
+          {% for team, votes in mvp_votes|dictsort(by='value', reverse=true) %}
+          <tr>
+            <td>{{ team }}</td>
+            <td>{{ votes }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+
+      <h3 class="mt-16">Predict Winner</h3>
+      <form method="post" action="{{ url_for('public_predict', token=token) }}">
+        <label>Prediction</label>
+        <select name="option" required>
+          {% for team in prediction_options %}
+          <option value="{{ team }}">{{ team }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit">Submit Prediction</button>
+      </form>
+      {% if predictions %}
+      <table class="mt-10">
+        <thead>
+          <tr><th>Team</th><th>Prediction Votes</th></tr>
+        </thead>
+        <tbody>
+          {% for team, votes in predictions|dictsort(by='value', reverse=true) %}
+          <tr>
+            <td>{{ team }}</td>
+            <td>{{ votes }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+      <p class="mt-10">Total Predictions: {{ prediction_total }}</p>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <p class="hint">Powered by Flowpilot • Create your own tournament page on Flowpilot.</p>
+    </section>
+  </main>
+  <script>
+    (function () {
+      const tables = document.querySelectorAll("main table");
+      tables.forEach((tbl) => {
+        if (tbl.parentElement && tbl.parentElement.classList.contains("table-wrap")) return;
+        const w = document.createElement("div");
+        w.className = "table-wrap";
+        tbl.parentNode.insertBefore(w, tbl);
+        w.appendChild(tbl);
+      });
+
+      const box = document.querySelector("[data-lb-slider]");
+      if (!box) return;
+      const slides = Array.from(box.querySelectorAll("[data-lb-slide]"));
+      const prev = box.querySelector("[data-lb-prev]");
+      const next = box.querySelector("[data-lb-next]");
+      const indicator = box.querySelector("[data-lb-indicator]");
+      if (!slides.length || !prev || !next || !indicator) return;
+      let idx = 0;
+      function render() {
+        slides.forEach((s, i) => s.classList.toggle("active", i === idx));
+        indicator.textContent = `Page ${idx + 1} / ${slides.length}`;
+        prev.disabled = idx <= 0;
+        next.disabled = idx >= slides.length - 1;
+      }
+      prev.addEventListener("click", () => { if (idx > 0) { idx -= 1; render(); } });
+      next.addEventListener("click", () => { if (idx < slides.length - 1) { idx += 1; render(); } });
+      render();
+
+      const exp = document.querySelector("[data-export-slider]");
+      if (!exp) return;
+      const vp = exp.querySelector("[data-exp-viewport]");
+      const ep = exp.querySelector("[data-exp-prev]");
+      const en = exp.querySelector("[data-exp-next]");
+      if (!vp || !ep || !en) return;
+      function step() {
+        return Math.max(260, Math.round(vp.clientWidth * 0.86));
+      }
+      ep.addEventListener("click", () => vp.scrollBy({ left: -step(), behavior: "smooth" }));
+      en.addEventListener("click", () => vp.scrollBy({ left: step(), behavior: "smooth" }));
+    })();
+  </script>
+</body>
+</html>
+

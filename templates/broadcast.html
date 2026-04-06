@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}{{ tournament }} - Media Center{% endblock %}
+
+{% block drawer_actions %}
+{% include "_tournament_drawer.html" %}
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell page-hero menu-host">
+  <button class="drawer-toggle menu-lines-btn" type="button" aria-label="Open menu">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="4" cy="6" r="1.2"></circle><circle cx="4" cy="12" r="1.2"></circle><circle cx="4" cy="18" r="1.2"></circle>
+      <line x1="8" y1="6" x2="20" y2="6"></line><line x1="8" y1="12" x2="20" y2="12"></line><line x1="8" y1="18" x2="20" y2="18"></line>
+    </svg>
+  </button>
+  <div class="hero-line"><h1>{{ tournament }}</h1></div>
+  <div class="hero-line"><h2>Media Center</h2></div>
+</section>
+
+<section class="split">
+  <article class="card">
+    <div class="card-head-inline">
+      <div>
+        <h2>Broadcast Control</h2>
+        <p class="hint">Status: <strong>{{ "Enabled" if state.enabled else "Disabled" }}</strong> | Scene: <strong>{{ state.scene }}</strong></p>
+      </div>
+      <a class="ghost-link" href="{{ url_for('broadcast_page', tournament=tournament) }}">Hub Refresh</a>
+    </div>
+    <form method="post" action="{{ url_for('broadcast_toggle', tournament=tournament) }}">
+      <input type="hidden" name="next" value="{{ url_for('broadcast_page', tournament=tournament) }}">
+      <button type="submit">{{ "Disable" if state.enabled else "Enable" }} Broadcast</button>
+    </form>
+    <form method="post" action="{{ url_for('broadcast_event', tournament=tournament) }}">
+      <input type="hidden" name="next" value="{{ url_for('broadcast_page', tournament=tournament) }}">
+      <label>Event Type</label>
+      <select name="event_type">
+        <option value="match_start">match_start</option>
+        <option value="match_end">match_end</option>
+        <option value="winner">winner</option>
+        <option value="replay">replay</option>
+        <option value="custom">custom</option>
+      </select>
+      <label>Scene</label>
+      <input name="scene" type="text" placeholder="Standings / Match / Replay">
+      <label>Message</label>
+      <input name="message" type="text" placeholder="Optional on-screen message">
+      <button type="submit">Send Event</button>
+    </form>
+    <p class="hint">Overlay JSON: <code>{{ request.url_root }}overlay/{{ tournament }}.json</code></p>
+  </article>
+
+  <article class="card">
+    <div class="card-head-inline">
+      <div>
+        <h2>Voice Studio</h2>
+        <p class="hint">Current style: <strong>{{ voice_presets[studio.voice_style].label if studio.voice_style in voice_presets else studio.voice_style }}</strong></p>
+      </div>
+      <a class="ghost-link" href="{{ url_for('voice_studio_page', tournament=tournament) }}">Open Full Studio</a>
+    </div>
+    <form method="post" action="{{ url_for('voice_studio_set_style', tournament=tournament) }}">
+      <input type="hidden" name="next" value="{{ url_for('broadcast_page', tournament=tournament) }}">
+      <label>Select Style</label>
+      <select name="voice_style">
+        {% for key, meta in voice_presets.items() %}
+        <option value="{{ key }}" {% if studio.voice_style == key %}selected{% endif %}>{{ meta.label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit">Save Style</button>
+    </form>
+    <form method="post" action="{{ url_for('voice_studio_add_pronunciation', tournament=tournament) }}">
+      <input type="hidden" name="next" value="{{ url_for('broadcast_page', tournament=tournament) }}">
+      <label>Original Term</label>
+      <input name="term" type="text" placeholder="DRX / S8UL / team tag">
+      <label>How To Speak</label>
+      <input name="spoken" type="text" placeholder="dee ar ex / soul">
+      <button type="submit">Add Pronunciation</button>
+    </form>
+    {% set pronunciations = studio.pronunciations.items() %}
+    {% if pronunciations %}
+    <div class="stack-mini">
+      {% for term, spoken in pronunciations %}
+      <div class="mini-row">
+        <div>
+          <strong>{{ term }}</strong>
+          <div class="hint">{{ spoken }}</div>
+        </div>
+        <form method="post" action="{{ url_for('voice_studio_delete_pronunciation', tournament=tournament) }}">
+          <input type="hidden" name="next" value="{{ url_for('broadcast_page', tournament=tournament) }}">
+          <input type="hidden" name="term" value="{{ term }}">
+          <button class="danger" type="submit">Delete</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="hint">No custom pronunciations yet.</p>
+    {% endif %}
+  </article>
+</section>
+
+<section class="split">
+  <article class="card">
+    <div class="card-head-inline">
+      <div>
+        <h2>Sponsors</h2>
+        <p class="hint">Total estimated impressions: <strong>{{ total_impressions }}</strong></p>
+      </div>
+      <a class="ghost-link" href="{{ url_for('sponsors_page', tournament=tournament) }}">Open Sponsor Page</a>
+    </div>
+    <form method="post" action="{{ url_for('add_sponsor', tournament=tournament) }}">
+      <input type="hidden" name="next" value="{{ url_for('broadcast_page', tournament=tournament) }}">
+      <label>Sponsor Name</label>
+      <input name="name" type="text" required>
+      <label>Slot</label>
+      <select name="slot">
+        <option value="overlay">overlay</option>
+        <option value="export">export</option>
+        <option value="public">public</option>
+      </select>
+      <label>CPM Estimate (USD)</label>
+      <input name="cpm" type="number" min="0" step="0.01" value="5">
+      <button type="submit">Add Sponsor</button>
+    </form>
+    <ul class="plain compact-list">
+      <li>Public Views: {{ metrics.public_views }}</li>
+      <li>Broadcast Events: {{ metrics.broadcast_events }}</li>
+      <li>Completed Exports: {{ metrics.export_jobs_done }}</li>
+    </ul>
+    {% if sponsors %}
+    <div class="stack-mini">
+      {% for s in sponsors %}
+      <div class="mini-row">
+        <div>
+          <strong>{{ s.name }}</strong>
+          <div class="hint">{{ s.slot }} | ${{ '%.2f'|format(s.cpm) }} CPM | {{ s.impressions_est }} est.</div>
+        </div>
+        <form method="post" action="{{ url_for('delete_sponsor', tournament=tournament) }}">
+          <input type="hidden" name="next" value="{{ url_for('broadcast_page', tournament=tournament) }}">
+          <input type="hidden" name="id" value="{{ s.id }}">
+          <button class="danger" type="submit">Remove</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="hint">No sponsors added yet.</p>
+    {% endif %}
+  </article>
+
+  <article class="card">
+    <h2>Recent Broadcast Events</h2>
+    {% if state.events %}
+    <table>
+      <thead><tr><th>Time</th><th>Type</th><th>Scene</th><th>Message</th></tr></thead>
+      <tbody>
+        {% for e in state.events %}
+        <tr><td>{{ e.time }}</td><td>{{ e.type }}</td><td>{{ e.scene }}</td><td>{{ e.message }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p>No events yet.</p>
+    {% endif %}
+  </article>
+</section>
+
+<style>
+  .card-head-inline {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+  }
+  .ghost-link {
+    color: var(--teal-700, #166f73);
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .ghost-link:hover {
+    text-decoration: underline;
+  }
+  .stack-mini {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+  .mini-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid rgba(22, 111, 115, 0.16);
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, 0.62);
+  }
+  .compact-list {
+    margin-top: 1rem;
+  }
+  @media (max-width: 720px) {
+    .card-head-inline,
+    .mini-row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+</style>
+{% endblock %}

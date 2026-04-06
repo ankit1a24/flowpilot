@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}{{ tournament }} - Public Page Builder{% endblock %}
+
+{% block drawer_actions %}
+{% include "_tournament_drawer.html" %}
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell page-hero menu-host">
+  <button class="drawer-toggle menu-lines-btn" type="button" aria-label="Open menu">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="4" cy="6" r="1.2"></circle>
+      <circle cx="4" cy="12" r="1.2"></circle>
+      <circle cx="4" cy="18" r="1.2"></circle>
+      <line x1="8" y1="6" x2="20" y2="6"></line>
+      <line x1="8" y1="12" x2="20" y2="12"></line>
+      <line x1="8" y1="18" x2="20" y2="18"></line>
+    </svg>
+  </button>
+  <div class="hero-line">
+    <h1>{{ tournament }}</h1>
+  </div>
+  <div class="hero-line">
+    <h2>Tournament Landing Hub Builder</h2>
+  </div>
+</section>
+
+<section class="split">
+  <article class="card">
+    <h2>Page Content</h2>
+    <form method="post" action="{{ url_for('public_page_builder_save', tournament=tournament) }}" enctype="multipart/form-data">
+      <label>Headline</label>
+      <input type="text" name="headline" value="{{ config.headline }}" placeholder="Welcome to our championship">
+
+      <label>Introduction</label>
+      <textarea name="intro" rows="3" placeholder="Short intro for fans">{{ config.intro }}</textarea>
+
+      <label>Tournament Details</label>
+      <textarea name="details" rows="5" placeholder="Rules, prize pool, schedule">{{ config.details }}</textarea>
+
+      <label>Special Teams</label>
+      <input type="text" name="special_teams" value="{{ config.special_teams }}" placeholder="Invited squads, defending champions">
+
+      <label>Featured Caster</label>
+      <input type="text" name="featured_caster" value="{{ config.featured_caster }}" placeholder="Caster name">
+
+      <label>Discord Link</label>
+      <input type="url" name="discord_link" value="{{ config.discord_link }}" placeholder="https://discord.gg/...">
+
+      <label>Registration Link</label>
+      <input type="url" name="register_link" value="{{ config.register_link }}" placeholder="https://...">
+
+      <label>Stream Link</label>
+      <input type="url" name="stream_link" value="{{ config.stream_link }}" placeholder="https://youtube.com/...">
+
+      <label>Poster Image</label>
+      <input type="file" name="poster" accept=".png,.jpg,.jpeg,.webp">
+
+      <label><input type="checkbox" name="show_leaderboard" {% if config.show_leaderboard %}checked{% endif %}> Show leaderboard on public page</label>
+      <label><input type="checkbox" name="show_matches" {% if config.show_matches %}checked{% endif %}> Show match snapshot section</label>
+      <label><input type="checkbox" name="show_voting" {% if config.show_voting %}checked{% endif %}> Show fan voting section</label>
+      <label><input type="checkbox" name="show_exports" {% if config.show_exports %}checked{% endif %}> Show exports section on public page</label>
+
+      <label>Select Exports To Show Publicly</label>
+      {% if available_exports %}
+      <div class="card scroll-card">
+        {% for f in available_exports %}
+        <label class="check-row">
+          <input type="checkbox" name="featured_exports" value="{{ f }}" {% if config.featured_exports and f in config.featured_exports %}checked{% endif %}>
+          {{ f }}
+        </label>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="hint">No exports available yet.</p>
+      {% endif %}
+
+      <button type="submit">Save Public Page</button>
+    </form>
+
+    <form method="post" action="{{ url_for('public_page_push_all_exports', tournament=tournament) }}" class="mt-10">
+      <input type="hidden" name="next" value="{{ url_for('public_page_builder', tournament=tournament) }}">
+      <button type="submit">Push Every Export To Public Page</button>
+    </form>
+  </article>
+
+  <article class="card">
+    <h2>Publish</h2>
+    <form method="post" action="{{ url_for('generate_public_link', tournament=tournament) }}">
+      <input type="hidden" name="next" value="{{ url_for('public_page_builder', tournament=tournament) }}">
+      <button type="submit">Generate / Refresh Public Link</button>
+    </form>
+
+    {% if public_token %}
+    <label>Share URL</label>
+    <input type="text" readonly value="{{ request.url_root }}public/{{ public_token }}">
+    <a class="inline-nav-link" target="_blank" href="{{ url_for('public_tournament', token=public_token) }}">Open Public Landing Page</a>
+    {% else %}
+    <p class="hint">No public link yet. Generate one now.</p>
+    {% endif %}
+
+    {% if poster_url %}
+    <h2 class="mt-16">Current Poster</h2>
+    <img src="{{ poster_url }}" alt="Current poster" class="poster-preview cover">
+    {% endif %}
+  </article>
+</section>
+{% endblock %}

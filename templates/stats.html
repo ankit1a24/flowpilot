@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ tournament }} - Stats{% endblock %}
+
+{% block drawer_actions %}
+{% include "_tournament_drawer.html" %}
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell page-hero menu-host">
+  <button class="drawer-toggle menu-lines-btn" type="button" aria-label="Open menu">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="4" cy="6" r="1.2"></circle>
+      <circle cx="4" cy="12" r="1.2"></circle>
+      <circle cx="4" cy="18" r="1.2"></circle>
+      <line x1="8" y1="6" x2="20" y2="6"></line>
+      <line x1="8" y1="12" x2="20" y2="12"></line>
+      <line x1="8" y1="18" x2="20" y2="18"></line>
+    </svg>
+  </button>
+  <div class="hero-line">
+    <h1>{{ tournament }} Stats</h1>
+  </div>
+  <div class="hero-line">
+    <h2>Performance and Highlights</h2>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Overview</h2>
+  {% if stats_data %}
+    <div class="stat-grid">
+      <div><strong>Total Matches:</strong> {{ stats_data.total_matches }}</div>
+      <div><strong>Most Kills Team:</strong> {{ stats_data.most_kills_team[0] }} ({{ stats_data.most_kills_team[1] }})</div>
+      <div><strong>Highest Single Match:</strong> {{ stats_data.highest_single_match[0] }} ({{ stats_data.highest_single_match[1] }})</div>
+      <div><strong>Average Kills Per Match:</strong> {{ stats_data.average_kills }}</div>
+      <div><strong>Most Consistent:</strong> {{ stats_data.most_consistent[0] }} (Top3: {{ stats_data.most_consistent[1] }})</div>
+    </div>
+  {% else %}
+    <p>Not enough data yet.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Per-Match Highlights</h2>
+  {% if match_stats %}
+  <table>
+    <thead>
+      <tr><th>Match</th><th>Winner</th><th>Top Killer</th><th>Kills</th></tr>
+    </thead>
+    <tbody>
+      {% for row in match_stats %}
+      <tr>
+        <td>{{ row.match }}</td>
+        <td>{{ row.winner }}</td>
+        <td>{{ row.top_killer }}</td>
+        <td>{{ row.kills }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>No match stats available.</p>
+  {% endif %}
+</section>
+{% endblock %}

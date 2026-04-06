@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}{{ panel.name }} - Team{% endblock %}
+
+{% block drawer_actions %}
+<a href="{{ url_for('discover') }}">Discover</a>
+<a href="{{ url_for('team_directory') }}">Team Directory</a>
+<a href="{{ url_for('team_panel_home') }}">Team Panels</a>
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell">
+  <div class="hero-line">
+    <h1>{{ panel.name }}</h1>
+  </div>
+  <div class="hero-line">
+    <h2>{{ panel.tag or panel.code }}</h2>
+  </div>
+</section>
+
+<section class="split">
+  <article class="card">
+    <h2>Identity</h2>
+    {% if panel.logo_url %}
+    <img class="team-logo" src="{{ panel.logo_url }}" alt="{{ panel.name }} logo">
+    {% endif %}
+    <ul class="plain">
+      <li>Team Code: {{ panel.code }}</li>
+      <li>Manager: {{ panel.manager or '-' }}</li>
+      <li>Region: {{ panel.region or '-' }}</li>
+      <li>Status: {{ panel.status|title }}</li>
+      <li>Followers: {{ followers_count }}</li>
+      <li>Growth 7d: {{ growth.last7 }}</li>
+      <li>Growth 30d: {{ growth.last30 }}</li>
+      {% if panel.social_link %}
+      <li><a class="inline-nav-link" href="{{ panel.social_link }}" target="_blank">Social Link</a></li>
+      {% endif %}
+    </ul>
+    {% if panel.bio %}
+    <p>{{ panel.bio }}</p>
+    {% endif %}
+    <form method="post" action="{{ url_for('follow_team_panel', code=panel.code) }}">
+      <button type="submit">{% if is_following %}Following{% else %}Follow Team{% endif %}</button>
+    </form>
+  </article>
+
+  <article class="card">
+    <h2>Universal Stats</h2>
+    <ul class="plain">
+      <li>Tournaments: {{ panel.totals.tournaments }}</li>
+      <li>Wins: {{ panel.totals.wins }}</li>
+      <li>Podiums: {{ panel.totals.podiums }}</li>
+      <li>Points: {{ panel.totals.points }}</li>
+      <li>Kills: {{ panel.totals.kills }}</li>
+      <li>Matches: {{ panel.totals.matches }}</li>
+      <li>Top 3: {{ panel.totals.top3 }}</li>
+    </ul>
+  </article>
+</section>
+
+<section class="split">
+  <article class="card">
+    <h2>Achievements</h2>
+    {% if panel.achievements %}
+    <ul class="plain">
+      {% for row in panel.achievements %}
+      <li><strong>{{ row.title }}</strong>: {{ row.reason }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="hint">No achievements unlocked yet.</p>
+    {% endif %}
+  </article>
+
+  <article class="card">
+    <h2>Roster</h2>
+    {% if panel.player_profiles %}
+    <ul class="plain">
+      {% for row in panel.player_profiles %}
+      <li><a href="{{ url_for('public_team_player_profile', code=panel.code, player_slug=row.slug) }}">{{ row.name }}</a> {% if row.role %}<span class="hint">- {{ row.role }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% elif panel.roster %}
+    <ul class="plain">
+      {% for row in panel.roster %}
+      <li>{{ row }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="hint">Roster not added yet.</p>
+    {% endif %}
+  </article>
+</section>
+
+<section class="card">
+  <h2>Sponsor Showcase</h2>
+  {% if panel.sponsors %}
+  <div class="tournament-bars">
+    {% for row in panel.sponsors %}
+    <article class="tournament-bar">
+      <div style="display:flex; align-items:center; gap:12px;">
+        {% if row.logo_path %}
+        <img src="{{ url_for('static', filename=row.logo_path) }}" alt="{{ row.name }}" style="width:44px;height:44px;object-fit:contain;border-radius:10px;">
+        {% endif %}
+        <strong>{{ row.name }}</strong>
+      </div>
+      {% if row.link %}
+      <a class="inline-nav-link" href="{{ row.link }}" target="_blank">Open</a>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="hint">No sponsors added yet.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Verified Performance History</h2>
+  {% if panel.performances %}
+  <table>
+    <thead>
+      <tr>
+        <th>Tournament</th>
+        <th>Organizer</th>
+        <th>Placement</th>
+        <th>Points</th>
+        <th>Kills</th>
+        <th>Matches</th>
+        <th>Trust</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in panel.performances %}
+      <tr>
+        <td>{{ row.tournament }}</td>
+        <td>{{ row.organizer }}</td>
+        <td>{{ row.placement or '-' }}</td>
+        <td>{{ row.points }}</td>
+        <td>{{ row.kills }}</td>
+        <td>{{ row.matches }}</td>
+        <td>{{ row.organizer_score.tier if row.organizer_score else '-' }} / {{ row.organizer_score.final if row.organizer_score else 0 }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="hint">No verified performances pushed yet.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Performance Timeline</h2>
+  {% if timeline %}
+  <table>
+    <thead>
+      <tr><th>Event</th><th>Points</th><th>Kills</th><th>Placement</th></tr>
+    </thead>
+    <tbody>
+      {% for row in timeline %}
+      <tr>
+        <td>{{ row.label }}</td>
+        <td>{{ row.points }}</td>
+        <td>{{ row.kills }}</td>
+        <td>{{ row.placement or '-' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="hint">Timeline appears after verified performances are approved.</p>
+  {% endif %}
+</section>
+{% endblock %}

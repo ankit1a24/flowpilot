@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+
+{% block drawer_actions %}
+<a href="{{ url_for('notifications_page') }}">Notifications</a>
+<a href="{{ url_for('team_panel_home') }}">Team Panels</a>
+<a href="{{ url_for('recruitment_board') }}">Recruitment</a>
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell">
+  <div class="hero-line"><h1>Notifications</h1></div>
+  <div class="hero-line"><h2>Your team, recruit, and organizer activity</h2></div>
+</section>
+
+<section class="card">
+  {% if rows %}
+  <ul class="plain">
+    {% for row in rows %}
+    <li>
+      <strong>{{ row.type|replace('_', ' ')|title }}</strong>
+      <div>{{ row.message }}</div>
+      <div class="hint">{{ row.created_at }}</div>
+      {% if row.link %}
+      <a class="inline-nav-link" href="{{ row.link }}">Open</a>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="hint">No notifications yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

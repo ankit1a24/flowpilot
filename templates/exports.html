@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}{{ tournament }} - Exports{% endblock %}
+
+{% block drawer_actions %}
+{% include "_tournament_drawer.html" %}
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell page-hero menu-host">
+  <button class="drawer-toggle menu-lines-btn" type="button" aria-label="Open menu">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="4" cy="6" r="1.2"></circle>
+      <circle cx="4" cy="12" r="1.2"></circle>
+      <circle cx="4" cy="18" r="1.2"></circle>
+      <line x1="8" y1="6" x2="20" y2="6"></line>
+      <line x1="8" y1="12" x2="20" y2="12"></line>
+      <line x1="8" y1="18" x2="20" y2="18"></line>
+    </svg>
+  </button>
+  <div class="hero-line">
+    <h1>{{ tournament }}</h1>
+  </div>
+  <div class="hero-line">
+    <h2>Export Center</h2>
+  </div>
+</section>
+
+<section class="split">
+  <article class="card">
+    <h2>Export Actions</h2>
+    <form method="post" action="{{ url_for('voice_studio_set_style', tournament=tournament) }}">
+      <input type="hidden" name="next" value="{{ url_for('exports_page', tournament=tournament) }}">
+      <label>Voice Style (for voice replay)</label>
+      <select name="voice_style" onchange="this.form.submit()">
+        {% for key, meta in voice_presets.items() %}
+        <option value="{{ key }}" {% if voice_style == key %}selected{% endif %}>{{ meta.label }}</option>
+        {% endfor %}
+      </select>
+    </form>
+
+    <div class="action-grid">
+      <form method="post" action="{{ url_for('queue_export_job', tournament=tournament) }}">
+        <input type="hidden" name="next" value="{{ url_for('exports_page', tournament=tournament) }}">
+        <input type="hidden" name="export_type" value="leaderboard_image">
+        <button type="submit">Export Leaderboard Image</button>
+      </form>
+      <form method="post" action="{{ url_for('queue_export_job', tournament=tournament) }}">
+        <input type="hidden" name="next" value="{{ url_for('exports_page', tournament=tournament) }}">
+        <input type="hidden" name="export_type" value="leaderboard_16x9">
+        <button type="submit">Export Leaderboard 16:9</button>
+      </form>
+      <form method="post" action="{{ url_for('queue_export_job', tournament=tournament) }}">
+        <input type="hidden" name="next" value="{{ url_for('exports_page', tournament=tournament) }}">
+        <input type="hidden" name="export_type" value="slotlist_image">
+        <button type="submit">Export Slot List Image</button>
+      </form>
+      <form method="post" action="{{ url_for('queue_export_job', tournament=tournament) }}">
+        <input type="hidden" name="next" value="{{ url_for('exports_page', tournament=tournament) }}">
+        <input type="hidden" name="export_type" value="stats_image">
+        <button type="submit">Export Stats Image</button>
+      </form>
+      <form method="post" action="{{ url_for('queue_export_job', tournament=tournament) }}">
+        <input type="hidden" name="next" value="{{ url_for('exports_page', tournament=tournament) }}">
+        <input type="hidden" name="export_type" value="poster_image">
+        <button type="submit">Export Poster Image</button>
+      </form>
+      <form method="post" action="{{ url_for('queue_export_job', tournament=tournament) }}">
+        <input type="hidden" name="next" value="{{ url_for('exports_page', tournament=tournament) }}">
+        <input type="hidden" name="export_type" value="replay_video">
+        <button type="submit">Export Replay Video (MP4)</button>
+      </form>
+      <form method="post" action="{{ url_for('queue_export_job', tournament=tournament) }}">
+        <input type="hidden" name="next" value="{{ url_for('exports_page', tournament=tournament) }}">
+        <input type="hidden" name="export_type" value="replay_video_voice">
+        <button type="submit">Export Replay Voice Video (MP4)</button>
+      </form>
+      <form method="post" action="{{ url_for('queue_export_job', tournament=tournament) }}">
+        <input type="hidden" name="next" value="{{ url_for('exports_page', tournament=tournament) }}">
+        <input type="hidden" name="export_type" value="storyline_script">
+        <button type="submit">Export Storyline Script (TXT)</button>
+      </form>
+      <form method="post" action="{{ url_for('queue_export_job', tournament=tournament) }}">
+        <input type="hidden" name="next" value="{{ url_for('exports_page', tournament=tournament) }}">
+        <input type="hidden" name="export_type" value="narration_script">
+        <button type="submit">Export Narration Script (TXT)</button>
+      </form>
+    </div>
+  </article>
+
+  <article class="card">
+    <h2>Background Assets</h2>
+    <p class="hint">Upload custom backgrounds for leaderboard, poster, and stats exports.</p>
+    <a class="inline-nav-link" href="{{ url_for('template_mapper_page', tournament=tournament) }}">Open Template Mapper (Anchor Click)</a>
+    {% for key in ['leaderboard_bg', 'poster_bg', 'stats_bg'] %}
+      <form method="post" action="{{ url_for('upload_asset_background', tournament=tournament) }}" enctype="multipart/form-data">
+        <input type="hidden" name="next" value="{{ url_for('exports_page', tournament=tournament) }}">
+        <input type="hidden" name="key" value="{{ key }}">
+        <label>{{ key }}</label>
+        <input type="file" name="asset" accept=".png,.jpg,.jpeg,.webp" required>
+        <button type="submit">Upload {{ key }}</button>
+      </form>
+      <form method="post" action="{{ url_for('clear_asset_background', tournament=tournament) }}">
+        <input type="hidden" name="next" value="{{ url_for('exports_page', tournament=tournament) }}">
+        <input type="hidden" name="key" value="{{ key }}">
+        <button class="danger" type="submit">Clear {{ key }}</button>
+      </form>
+      {% set s = asset_status.get(key, {}) %}
+      {% if s.path %}
+        <p class="hint">Current: {{ s.path }}</p>
+        <p class="hint">File exists: {{ "Yes" if s.exists else "No" }}</p>
+        {% if s.url %}
+        <img src="{{ s.url }}" alt="{{ key }} preview" class="media-preview">
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+  </article>
+</section>
+
+<section class="split">
+  <article class="card">
+    <h2>Export Queue</h2>
+    {% if export_jobs %}
+    <table>
+      <thead>
+        <tr><th>Job</th><th>Type</th><th>Status</th><th>ETA</th><th>Result</th></tr>
+      </thead>
+      <tbody>
+        {% for j in export_jobs %}
+        <tr>
+          <td>{{ j.job_id }}</td>
+          <td>{{ j.export_type }}</td>
+          <td>{{ j.status }}</td>
+          <td>{{ j.eta }}</td>
+          <td>
+            {% if j.file %}
+            <a href="{{ url_for('download_export', filename=j.file) }}">Download</a>
+            {% else %}
+            {{ j.note }}
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="hint">Refresh this page to update queue progress.</p>
+    {% else %}
+    <p>No queued jobs yet.</p>
+    {% endif %}
+  </article>
+
+  <article class="card">
+    <h2>Public Tournament Link</h2>
+    <form method="post" action="{{ url_for('generate_public_link', tournament=tournament) }}">
+      <input type="hidden" name="next" value="{{ url_for('exports_page', tournament=tournament) }}">
+      <button type="submit">Generate / Refresh Public Link</button>
+    </form>
+    {% if public_token %}
+    <label>Share URL</label>
+    <input type="text" readonly value="{{ request.url_root }}public/{{ public_token }}">
+    <a class="inline-nav-link" target="_blank" href="{{ url_for('public_tournament', token=public_token) }}">Open Public Page</a>
+    {% else %}
+    <p class="hint">No public link yet.</p>
+    {% endif %}
+  </article>
+</section>
+
+<section class="card">
+  <h2>Recent Exports</h2>
+  {% if exports %}
+    <ul class="plain">
+      {% for f in exports %}
+      <li><a href="{{ url_for('download_export', filename=f) }}">{{ f }}</a></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No exports yet for this tournament.</p>
+  {% endif %}
+</section>
+{% endblock %}

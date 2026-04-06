@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ tournament }} - Timeline</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero-shell page-hero">
+      <div class="hero-line">
+        <h1>{{ tournament }}</h1>
+      </div>
+      <div class="hero-line">
+        <h2>Public Timeline</h2>
+      </div>
+    </section>
+
+    <section class="card">
+      <a class="inline-nav-link" href="{{ url_for('public_tournament', token=token) }}">Back To Public Hub</a>
+    </section>
+
+    <section class="card">
+      <h2>Schedule</h2>
+      {% if schedule_items %}
+      <table>
+        <thead><tr><th>#</th><th>Title</th><th>Start</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for s in schedule_items %}
+          <tr>
+            <td>{{ s.id }}</td>
+            <td>{{ s.title }}</td>
+            <td>{{ s.start }}</td>
+            <td>{{ s.status }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p>No schedule published yet.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Bracket Results</h2>
+      {% if results %}
+      <table>
+        <thead><tr><th>Event</th><th>Detail</th></tr></thead>
+        <tbody>
+          {% for r in results %}
+          <tr>
+            <td>{{ r.title }}</td>
+            <td>{{ r.detail }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p>No bracket results yet.</p>
+      {% endif %}
+    </section>
+  </main>
+  <script>
+    (function () {
+      const tables = document.querySelectorAll("main table");
+      tables.forEach((tbl) => {
+        if (tbl.parentElement && tbl.parentElement.classList.contains("table-wrap")) return;
+        const w = document.createElement("div");
+        w.className = "table-wrap";
+        tbl.parentNode.insertBefore(w, tbl);
+        w.appendChild(tbl);
+      });
+    })();
+  </script>
+</body>
+</html>

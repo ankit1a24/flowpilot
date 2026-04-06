@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% block title %}{{ tournament }} - Tournament Ops{% endblock %}
+
+{% block drawer_actions %}
+{% include "_tournament_drawer.html" %}
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell page-hero menu-host">
+  <button class="drawer-toggle menu-lines-btn" type="button" aria-label="Open menu">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="4" cy="6" r="1.2"></circle>
+      <circle cx="4" cy="12" r="1.2"></circle>
+      <circle cx="4" cy="18" r="1.2"></circle>
+      <line x1="8" y1="6" x2="20" y2="6"></line>
+      <line x1="8" y1="12" x2="20" y2="12"></line>
+      <line x1="8" y1="18" x2="20" y2="18"></line>
+    </svg>
+  </button>
+  <div class="hero-line"><h1>{{ tournament }}</h1></div>
+  <div class="hero-line"><h2>Tournament Flow Builder</h2></div>
+</section>
+
+<section class="split">
+  <article class="card">
+    <h2>Step 1: Select Engine</h2>
+    {% if engine_locked %}
+    <p class="hint"><strong>Locked Engine:</strong> {{ "CS Knockout" if engine_type == "cs" else "BR Full-Map" }}</p>
+    {% else %}
+    <form method="post" action="{{ url_for('ops_set_engine', tournament=tournament) }}">
+      <input type="hidden" name="next" value="{{ url_for('tournament_ops_page', tournament=tournament) }}">
+      <label>Engine</label>
+      <select name="engine_type" required>
+        <option value="cs" {% if engine_type == "cs" %}selected{% endif %}>CS (Knockout)</option>
+        <option value="br" {% if engine_type == "br" %}selected{% endif %}>BR (12/16 Teams Per Lobby)</option>
+      </select>
+      <button type="submit">Lock Engine</button>
+    </form>
+    {% endif %}
+  </article>
+
+  <article class="card">
+    <h2>Step 2-5: Build Tournament Flow</h2>
+    <p class="hint">Set lobby size and qualifiers for each round. Start with one round and add more as needed.</p>
+    <form method="post" action="{{ url_for('ops_round_add', tournament=tournament) }}">
+      <input type="hidden" name="next" value="{{ url_for('tournament_ops_page', tournament=tournament) }}">
+      <button type="submit">Add Round</button>
+    </form>
+    <form method="post" action="{{ url_for('ops_flow_setup', tournament=tournament) }}">
+      <input type="hidden" name="next" value="{{ url_for('tournament_ops_page', tournament=tournament) }}">
+      <table>
+        <thead>
+          <tr>
+            <th>Round</th>
+            <th>Round Name</th>
+            <th>Lobby Size</th>
+            <th>Qualify/Lobby</th>
+            <th>Teams From Last Round</th>
+            <th>Total Qualified</th>
+            <th>Delete</th>
+          </tr>
+        </thead>
+        <tbody id="round-flow-body" data-initial-teams="{{ seeds|length }}">
+          {% for r in rounds %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td><input name="round_name" type="text" value="{{ r.name }}"></td>
+            <td><input class="round-lobby-size" name="round_lobby_size" type="number" min="2" max="100" value="{{ r.lobby_size }}"></td>
+            <td><input class="round-qualifiers" name="round_qualifiers" type="number" min="1" max="100" value="{{ r.qualifiers }}"></td>
+            <td class="from-last-round">-</td>
+            <td class="to-next-round">-</td>
+            <td>
+              <button type="submit" class="danger" formaction="{{ url_for('ops_round_delete', tournament=tournament) }}" formmethod="post" onclick="document.getElementById('delete-round-index').value='{{ loop.index0 }}'">Delete</button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <input type="hidden" id="delete-round-index" name="delete_index" value="">
+      <button type="submit">Apply Flow</button>
+    </form>
+    <script>
+      (function () {
+        const body = document.getElementById("round-flow-body");
+        if (!body) return;
+        const startTeams = Math.max(0, parseInt(body.dataset.initialTeams || "0", 10) || 0);
+
+        function recalc() {
+          let currentTeams = startTeams;
+          const rows = body.querySelectorAll("tr");
+          rows.forEach((row) => {
+            const lobbyInput = row.querySelector(".round-lobby-size");
+            const qualInput = row.querySelector(".round-qualifiers");
+            const fromCell = row.querySelector(".from-last-round");
+            const toCell = row.querySelector(".to-next-round");
+            if (!lobbyInput || !qualInput || !fromCell || !toCell) return;
+
+            let lobbySize = parseInt(lobbyInput.value || "0", 10);
+            let qualifiers = parseInt(qualInput.value || "0", 10);
+            if (!Number.isFinite(lobbySize) || lobbySize < 2) lobbySize = 2;
+            if (!Number.isFinite(qualifiers) || qualifiers < 1) qualifiers = 1;
+            if (qualifiers > lobbySize) qualifiers = lobbySize;
+
+            const lobbies = Math.max(1, Math.ceil(currentTeams / lobbySize));
+            const qualified = Math.min(currentTeams, lobbies * qualifiers);
+            fromCell.textContent = String(currentTeams);
+            toCell.textContent = String(qualified);
+            currentTeams = qualified;
+          });
+        }
+
+        body.addEventListener("input", recalc);
+        recalc();
+      })();
+    </script>
+  </article>
+</section>
+
+<section class="split">
+  <article class="card">
+    <h2>Lobby Distribution</h2>
+    {% if round_lobbies %}
+      {% for rb in round_lobbies %}
+      <h2>{{ rb.name }}</h2>
+      {% for g in rb.lobbies %}
+      <h3>{{ g.name }}</h3>
+      <ul class="plain">
+        {% for t in g.teams %}
+        <li>{{ t }}</li>
+        {% endfor %}
+      </ul>
+      {% endfor %}
+      {% endfor %}
+    {% else %}
+    <p class="hint">No lobbies yet. Run flow generation.</p>
+    {% endif %}
+  </article>
+
+  <article class="card">
+    <h2>Roadmap</h2>
+    {% if ops.roadmap and ops.roadmap.stages %}
+    <form method="post" action="{{ url_for('ops_export_roadmap_image', tournament=tournament) }}" class="mb-10">
+      <input type="hidden" name="next" value="{{ url_for('tournament_ops_page', tournament=tournament) }}">
+      <button type="submit">Export Engaging Roadmap Image (PNG)</button>
+    </form>
+    <form method="post" action="{{ url_for('ops_push_roadmap_public', tournament=tournament) }}" class="mb-10">
+      <input type="hidden" name="next" value="{{ url_for('tournament_ops_page', tournament=tournament) }}">
+      <button type="submit">Push Roadmap To Public Page</button>
+    </form>
+    <div class="roadmap-visual-wrap">
+      <div class="roadmap-visual">
+        {% for s in ops.roadmap.stages %}
+        <article class="roadmap-stage">
+          <div class="roadmap-stage-kicker">Stage {{ loop.index }}</div>
+          <h3>{{ s.name }}</h3>
+          <p>{{ s.start_teams }} teams</p>
+          <p>{{ s.lobbies }} lobbies x {{ s.lobby_size }}</p>
+          <p>Qualify {{ s.qualifiers }}/lobby</p>
+          <strong>{{ s.next_teams }} to next stage</strong>
+        </article>
+        {% if not loop.last %}
+        <div class="roadmap-arrow" aria-hidden="true">&#8594;</div>
+        {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>Stage</th><th>Start Teams</th><th>Lobbies</th><th>Lobby Size</th><th>Qualify/Lobby</th><th>Next Teams</th></tr>
+      </thead>
+      <tbody>
+        {% for s in ops.roadmap.stages %}
+        <tr>
+          <td>{{ s.name }}</td>
+          <td>{{ s.start_teams }}</td>
+          <td>{{ s.lobbies }}</td>
+          <td>{{ s.lobby_size }}</td>
+          <td>{{ s.qualifiers }}</td>
+          <td>{{ s.next_teams }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="hint">No roadmap yet. Run flow generation.</p>
+    {% endif %}
+  </article>
+</section>
+
+<section class="card">
+  <h2>Step 6: Winner Inputs</h2>
+  {% if engine_type == "cs" %}
+    {% if bracket.rounds %}
+      {% for round_matches in bracket.rounds %}
+      <h2>Round {{ loop.index }}</h2>
+      <table>
+        <thead><tr><th>Match</th><th>Teams</th><th>Winner</th><th>Input</th></tr></thead>
+        <tbody>
+          {% for m in round_matches %}
+          <tr>
+            <td>{{ m.id }}</td>
+            <td>{{ display_team(m.team_a) }} vs {{ display_team(m.team_b) }}</td>
+            <td>{{ display_team(m.winner) if m.winner else "-" }}</td>
+            <td>
+              {% if m.team_a and m.team_b and display_team(m.team_a) != "BYE" and display_team(m.team_b) != "BYE" %}
+              <form method="post" action="{{ url_for('ops_set_bracket_winner', tournament=tournament) }}">
+                <input type="hidden" name="next" value="{{ url_for('tournament_ops_page', tournament=tournament) }}">
+                <input type="hidden" name="match_id" value="{{ m.id }}">
+                <select name="winner">
+                  <option value="{{ m.team_a }}">{{ display_team(m.team_a) }}</option>
+                  <option value="{{ m.team_b }}">{{ display_team(m.team_b) }}</option>
+                </select>
+                <button type="submit">Save Winner</button>
+              </form>
+              {% else %}
+              -
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endfor %}
+    {% else %}
+    <p class="hint">No CS bracket yet. Run flow generation.</p>
+    {% endif %}
+  {% else %}
+    {% if ops.map_bracket and ops.map_bracket.maps %}
+    <table>
+      <thead><tr><th>Map</th><th>Lobbies</th><th>Winner</th><th>Input</th></tr></thead>
+      <tbody>
+        {% for mp in ops.map_bracket.maps %}
+        <tr>
+          <td>{{ mp.title }}</td>
+          <td>
+            {% for lb in mp.lobbies %}
+              {{ lb.name }}{% if not loop.last %}, {% endif %}
+            {% endfor %}
+          </td>
+          <td>{{ mp.winner or "-" }}</td>
+          <td>
+            <form method="post" action="{{ url_for('ops_set_map_winner', tournament=tournament) }}">
+              <input type="hidden" name="next" value="{{ url_for('tournament_ops_page', tournament=tournament) }}">
+              <input type="hidden" name="map_no" value="{{ mp.map_no }}">
+              <select name="winner" required>
+                {% for lb in mp.lobbies %}
+                  {% for t in lb.teams %}
+                  <option value="{{ t }}">{{ t }}</option>
+                  {% endfor %}
+                {% endfor %}
+              </select>
+              <button type="submit">Save Winner</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="hint">No BR map roadmap yet. Run flow generation.</p>
+    {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

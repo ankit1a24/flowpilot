@@ -1,0 +1,60 @@
+**Days 1-30: Build MVP Core**
+1. Finalize core product scope: tournament ops + live overlay + export engine.
+2. Stabilize existing workflows: tournament CRUD, teams, matches, leaderboard, stats, replay exports.
+3. Add user accounts (email/password), single workspace per user.
+4. Add persistent cloud DB (Postgres) and storage (logos/exports).
+5. Build billing foundation (Stripe): Free + Pro plans.
+6. Add first feature gates:
+   - Free: watermark + limited exports/month.
+   - Pro: full exports + no watermark.
+7. Add onboarding flow: create first tournament in <5 mins.
+8. Instrument analytics events (activation funnel).
+
+**Goal by Day 30:** a usable paid product with 1-click signup, first export, and upgrade path.
+
+---
+
+**Days 31-60: Make It Sellable**
+1. Launch OBS/browser overlay v1 with auto-refresh standings.
+2. Add brand kit v1 (colors/logo presets for exports).
+3. Add export queue + job status (no UI blocking).
+4. Improve replay quality/speed presets (Fast/Quality).
+5. Add team collaboration v1 (owner + editor).
+6. Add reliability layer:
+   - autosave snapshots
+   - restore last good state
+   - better error reporting
+7. Build pricing page + in-app upgrade nudges.
+8. Set up support loop (Discord/Intercom + feedback board).
+
+**Goal by Day 60:** clearly differentiated value for creators/organizers and fewer operational failures.
+
+---
+
+**Days 61-90: Validate PMF Signals**
+1. Release public tournament pages (shareable links).
+2. Add sponsor-ready outputs (branded lower thirds/leaderboard cards).
+3. Add import tools (CSV teams/matches/logos bulk upload).
+4. Add retention hooks:
+   - upcoming match reminders
+   - post-event recap auto-export
+5. Add team plan (multi-seat billing + roles).
+6. Improve business telemetry dashboard:
+   - activation rate
+   - free->pro conversion
+   - weekly retained organizers
+   - exports per active org
+7. Run 10-20 design partner pilots and weekly product iteration.
+8. Decide next-quarter focus based on metrics (creator-led vs organizer-led segment).
+
+**Goal by Day 90:** repeatable acquisition + early revenue + clear signal on who the ideal customer is.
+
+---
+
+**Success targets by Day 90**
+1. Activation: >50% create tournament + first export within 24h.
+2. Conversion: 8-15% free->pro.
+3. 4-week retention: >30% for activated users.
+4. At least 5 paying teams using it in live events weekly.
+
+If you want, I can convert this into a week-by-week execution board with exact engineering tickets.

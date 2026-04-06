@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Organizer League Table{% endblock %}
+
+{% block drawer_actions %}
+<a href="{{ url_for('home') }}">Home</a>
+<a href="{{ url_for('organizer_passport_builder') }}">Organizer Passport</a>
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell page-hero menu-host">
+  <button class="drawer-toggle menu-lines-btn" type="button" aria-label="Open menu">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="4" cy="6" r="1.2"></circle><circle cx="4" cy="12" r="1.2"></circle><circle cx="4" cy="18" r="1.2"></circle>
+      <line x1="8" y1="6" x2="20" y2="6"></line><line x1="8" y1="12" x2="20" y2="12"></line><line x1="8" y1="18" x2="20" y2="18"></line>
+    </svg>
+  </button>
+  <div class="hero-line"><h1>Organizer League</h1></div>
+  <div class="hero-line"><h2>Execution, Reach, Consistency, Trust</h2></div>
+</section>
+
+<section class="card">
+  {% if rows %}
+  <table>
+    <thead>
+      <tr><th>#</th><th>Organizer</th><th>Tier</th><th>Score</th><th>Execution</th><th>Reach</th><th>Consistency</th><th>Trust</th></tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.rank }}</td>
+        <td>{{ r.display_name }}</td>
+        <td>{{ r.score.tier }}</td>
+        <td>{{ r.score.final }}</td>
+        <td>{{ r.score.execution }}</td>
+        <td>{{ r.score.reach }}</td>
+        <td>{{ r.score.consistency }}</td>
+        <td>{{ r.score.trust }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>No organizers published yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}{{ tournament }} - Template Mapper{% endblock %}
+
+{% block drawer_actions %}
+<a href="{{ url_for('tournament', tournament=tournament) }}">Dashboard</a>
+<a href="{{ url_for('tournament_ops_page', tournament=tournament) }}">Tournament Ops</a>
+<a href="{{ url_for('exports_page', tournament=tournament) }}">Exports</a>
+<a href="{{ url_for('matches_page', tournament=tournament) }}">Matches</a>
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell page-hero menu-host">
+  <button class="drawer-toggle menu-lines-btn" type="button" aria-label="Open menu">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="4" cy="6" r="1.2"></circle><circle cx="4" cy="12" r="1.2"></circle><circle cx="4" cy="18" r="1.2"></circle>
+      <line x1="8" y1="6" x2="20" y2="6"></line><line x1="8" y1="12" x2="20" y2="12"></line><line x1="8" y1="18" x2="20" y2="18"></line>
+    </svg>
+  </button>
+  <div class="hero-line"><h1>{{ tournament }}</h1></div>
+  <div class="hero-line"><h2>Template Mapper</h2></div>
+</section>
+
+<section class="split">
+  <article class="card">
+    <h2>Anchor Editor</h2>
+    <p class="hint">Select a field, then click on preview to set anchor position. Values are ratios (0 to 1).</p>
+    <form method="post" action="{{ url_for('save_template_mapper_leaderboard', tournament=tournament) }}" id="mapper-form">
+      <input type="hidden" name="next" value="{{ url_for('template_mapper_page', tournament=tournament) }}">
+      <label><input type="checkbox" name="show_title" id="show_title" {% if mapper.show_title %}checked{% endif %}> Show top title/subtitle in export</label>
+
+      <label>Active Anchor</label>
+      <select id="active-anchor">
+        <option value="title_x,title_y">Title</option>
+        <option value="subtitle_x,subtitle_y">Subtitle</option>
+        <option value="team_x,slot_top">First Team Row</option>
+        <option value="matches_x,slot_top">Matches Column</option>
+        <option value="kills_x,slot_top">Kills Column</option>
+        <option value="pos_points_x,slot_top">Position Points Column</option>
+        <option value="overall_x,slot_top">Overall Points Column</option>
+      </select>
+
+      <label>title_x</label>
+      <input name="title_x" id="title_x" type="number" step="0.001" min="0" max="1" value="{{ mapper.title_x }}">
+      <label>title_y</label>
+      <input name="title_y" id="title_y" type="number" step="0.001" min="0" max="1" value="{{ mapper.title_y }}">
+      <label>subtitle_x</label>
+      <input name="subtitle_x" id="subtitle_x" type="number" step="0.001" min="0" max="1" value="{{ mapper.subtitle_x }}">
+      <label>subtitle_y</label>
+      <input name="subtitle_y" id="subtitle_y" type="number" step="0.001" min="0" max="1" value="{{ mapper.subtitle_y }}">
+      <label>team_x</label>
+      <input name="team_x" id="team_x" type="number" step="0.001" min="0" max="1" value="{{ mapper.team_x }}">
+      <label>matches_x</label>
+      <input name="matches_x" id="matches_x" type="number" step="0.001" min="0" max="1" value="{{ mapper.matches_x }}">
+      <label>kills_x</label>
+      <input name="kills_x" id="kills_x" type="number" step="0.001" min="0" max="1" value="{{ mapper.kills_x }}">
+      <label>pos_points_x</label>
+      <input name="pos_points_x" id="pos_points_x" type="number" step="0.001" min="0" max="1" value="{{ mapper.pos_points_x }}">
+      <label>overall_x</label>
+      <input name="overall_x" id="overall_x" type="number" step="0.001" min="0" max="1" value="{{ mapper.overall_x }}">
+      <label>slot_top</label>
+      <input name="slot_top" id="slot_top" type="number" step="0.001" min="0" max="1" value="{{ mapper.slot_top }}">
+      <label>slot_h</label>
+      <input name="slot_h" id="slot_h" type="number" step="0.001" min="0" max="1" value="{{ mapper.slot_h }}">
+      <label>max_rows</label>
+      <input name="max_rows" id="max_rows" type="number" min="1" max="30" value="{{ mapper.max_rows }}">
+      <button type="submit">Save Anchors</button>
+    </form>
+  </article>
+
+  <article class="card">
+    <h2>Preview</h2>
+    <p class="hint">Click image to place selected anchor.</p>
+    <div id="mapper-stage" style="position:relative;width:100%;max-width:480px;aspect-ratio:1080/1350;border:1px solid #c9d7de;border-radius:12px;overflow:hidden;background:#0f1328;margin-bottom:8px;cursor:crosshair;">
+      {% if background_url %}
+      <img src="{{ background_url }}" alt="Template" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;">
+      {% else %}
+      <div style="position:absolute;inset:0;display:grid;place-items:center;color:#cfdce5;">Upload `leaderboard_bg` first</div>
+      {% endif %}
+      <div id="dummy-layer" style="position:absolute;inset:0;pointer-events:none;"></div>
+      <div class="marker" data-x="title_x" data-y="title_y" style="position:absolute;width:10px;height:10px;border-radius:999px;background:#ffdd00;border:2px solid #000;"></div>
+      <div class="marker" data-x="subtitle_x" data-y="subtitle_y" style="position:absolute;width:10px;height:10px;border-radius:999px;background:#00ffd5;border:2px solid #000;"></div>
+      <div class="marker" data-x="team_x" data-y="slot_top" style="position:absolute;width:10px;height:10px;border-radius:999px;background:#ff4fd4;border:2px solid #000;"></div>
+      <div class="marker" data-x="matches_x" data-y="slot_top" style="position:absolute;width:10px;height:10px;border-radius:999px;background:#7aff6b;border:2px solid #000;"></div>
+      <div class="marker" data-x="kills_x" data-y="slot_top" style="position:absolute;width:10px;height:10px;border-radius:999px;background:#ff7b43;border:2px solid #000;"></div>
+      <div class="marker" data-x="pos_points_x" data-y="slot_top" style="position:absolute;width:10px;height:10px;border-radius:999px;background:#6db6ff;border:2px solid #000;"></div>
+      <div class="marker" data-x="overall_x" data-y="slot_top" style="position:absolute;width:10px;height:10px;border-radius:999px;background:#c48bff;border:2px solid #000;"></div>
+    </div>
+    <a class="inline-nav-link" href="{{ url_for('exports_page', tournament=tournament) }}">Back To Exports</a>
+  </article>
+</section>
+
+<script>
+  (function () {
+    const stage = document.getElementById("mapper-stage");
+    const active = document.getElementById("active-anchor");
+    const dummyLayer = document.getElementById("dummy-layer");
+    if (!stage || !active) return;
+
+    function val(id) {
+      const el = document.getElementById(id);
+      if (!el) return 0;
+      const n = parseFloat(el.value);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function setVal(id, v) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.value = Math.max(0, Math.min(1, v)).toFixed(3);
+    }
+
+    function paint() {
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      stage.querySelectorAll(".marker").forEach((m) => {
+        const xKey = m.getAttribute("data-x");
+        const yKey = m.getAttribute("data-y");
+        const x = val(xKey) * w;
+        const y = val(yKey) * h;
+        m.style.left = (x - 5) + "px";
+        m.style.top = (y - 5) + "px";
+      });
+      paintDummy(w, h);
+    }
+
+    function paintDummy(w, h) {
+      if (!dummyLayer) return;
+      const scale = Math.max(0.7, Math.min(1.5, w / 620));
+      const titleFs = Math.round(26 * scale);
+      const subFs = Math.round(17 * scale);
+      const rowFs = Math.round(16 * scale);
+      const titleX = val("title_x") * w;
+      const titleY = val("title_y") * h;
+      const subX = val("subtitle_x") * w;
+      const subY = val("subtitle_y") * h;
+      const teamX = val("team_x") * w;
+      const matchesX = val("matches_x") * w;
+      const killsX = val("kills_x") * w;
+      const posX = val("pos_points_x") * w;
+      const overallX = val("overall_x") * w;
+      const slotTop = val("slot_top") * h;
+      const slotH = Math.max(16, val("slot_h") * h);
+      const maxRows = Math.max(1, Math.min(20, parseInt(document.getElementById("max_rows")?.value || "12", 10) || 12));
+
+      const sample = [
+        { team: "TEAM 1", m: 6, k: 75, p: 53, o: 128 },
+        { team: "TEAM 2", m: 6, k: 80, p: 38, o: 118 },
+        { team: "TEAM 3", m: 6, k: 51, p: 41, o: 92 },
+        { team: "TEAM 4", m: 6, k: 45, p: 40, o: 85 },
+        { team: "TEAM 5", m: 6, k: 34, p: 35, o: 69 },
+      ];
+
+      let html = "";
+      const showTitle = !!document.getElementById("show_title")?.checked;
+      if (showTitle) {
+        html += `<div style="position:absolute;left:${titleX}px;top:${titleY}px;color:#fff;font-weight:800;font-size:${titleFs}px;text-shadow:0 1px 2px #000, 0 0 2px #000;">FINALS Leaderboard</div>`;
+        html += `<div style="position:absolute;left:${subX}px;top:${subY}px;color:#eaf5ff;font-size:${subFs}px;text-shadow:0 1px 2px #000;">Overall</div>`;
+      }
+
+      for (let i = 0; i < maxRows; i++) {
+        const r = sample[i] || { team: `TEAM ${i + 1}`, m: 0, k: 0, p: 0, o: 0 };
+        const y = slotTop + i * slotH;
+        html += `<div style="position:absolute;left:${teamX}px;top:${y}px;color:#fff;font-size:${rowFs}px;font-weight:700;text-shadow:0 1px 2px #000;">${r.team}</div>`;
+        html += `<div style="position:absolute;left:${matchesX}px;top:${y}px;color:#fff;font-size:${rowFs}px;font-weight:700;text-shadow:0 1px 2px #000;">${r.m}</div>`;
+        html += `<div style="position:absolute;left:${killsX}px;top:${y}px;color:#fff;font-size:${rowFs}px;font-weight:700;text-shadow:0 1px 2px #000;">${r.k}</div>`;
+        html += `<div style="position:absolute;left:${posX}px;top:${y}px;color:#fff;font-size:${rowFs}px;font-weight:700;text-shadow:0 1px 2px #000;">${r.p}</div>`;
+        html += `<div style="position:absolute;left:${overallX}px;top:${y}px;color:#fff;font-size:${rowFs}px;font-weight:700;text-shadow:0 1px 2px #000;">${r.o}</div>`;
+      }
+      dummyLayer.innerHTML = html;
+    }
+
+    stage.addEventListener("click", (ev) => {
+      const rect = stage.getBoundingClientRect();
+      const rx = (ev.clientX - rect.left) / rect.width;
+      const ry = (ev.clientY - rect.top) / rect.height;
+      const pair = (active.value || "").split(",");
+      if (pair.length !== 2) return;
+      setVal(pair[0], rx);
+      setVal(pair[1], ry);
+      paint();
+    });
+
+    document.querySelectorAll("#mapper-form input[type='number']").forEach((el) => {
+      el.addEventListener("input", paint);
+    });
+    const titleToggle = document.getElementById("show_title");
+    if (titleToggle) titleToggle.addEventListener("change", paint);
+    window.addEventListener("resize", paint);
+    paint();
+  })();
+</script>
+{% endblock %}

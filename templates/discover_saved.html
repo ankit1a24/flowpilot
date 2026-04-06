@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% block title %}Saved Posts{% endblock %}
+
+{% block drawer_actions %}
+<a href="{{ url_for('discover') }}">Discover</a>
+<a href="{{ url_for('discover_saved_posts') }}">Saved Posts</a>
+<a href="{{ url_for('home') }}">Organizer Panel</a>
+<a href="{{ url_for('my_identity_page') }}">Your Identity</a>
+{% endblock %}
+
+{% block content %}
+<style>
+  .saved-shell {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    gap: 20px;
+  }
+
+  .saved-hero,
+  .saved-post {
+    background: #f7fbff;
+    border: 1px solid rgba(17, 83, 127, 0.12);
+    border-radius: 28px;
+    box-shadow: 0 20px 46px rgba(10, 55, 90, 0.1);
+  }
+
+  .saved-hero {
+    padding: 24px 26px;
+  }
+
+  .saved-hero h1 {
+    margin: 0 0 8px;
+    color: #092540;
+  }
+
+  .saved-hero p {
+    margin: 0;
+    color: #49657d;
+  }
+
+  .saved-grid {
+    display: grid;
+    gap: 20px;
+  }
+
+  .saved-post {
+    overflow: hidden;
+  }
+
+  .saved-post-inner {
+    padding: 18px;
+  }
+
+  .saved-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+
+  .saved-ident {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .saved-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex: 0 0 auto;
+    border: 3px solid rgba(17, 83, 127, 0.76);
+    background: linear-gradient(180deg, #fff 0%, #dfeef7 100%);
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    color: #0f7894;
+  }
+
+  .saved-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .saved-name a {
+    color: #0d2740;
+    text-decoration: none;
+    font-size: 1.2rem;
+    font-weight: 800;
+  }
+
+  .saved-role {
+    color: #49657d;
+    margin-top: 2px;
+  }
+
+  .saved-follow form {
+    margin: 0;
+  }
+
+  .saved-follow button {
+    border: none;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #08233d 0%, #155f88 100%);
+    color: #fff;
+    font-weight: 700;
+    padding: 10px 18px;
+    min-width: 108px;
+    font-size: 0.95rem;
+  }
+
+  .saved-media {
+    border: 2px solid rgba(10, 48, 78, 0.75);
+    background: #eef5fb;
+    min-height: 280px;
+    overflow: hidden;
+  }
+
+  .saved-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .saved-caption {
+    margin: 12px 0 0;
+    color: #23425c;
+  }
+
+  .saved-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 0 18px 18px;
+  }
+
+  .saved-actions form {
+    margin: 0;
+  }
+
+  .saved-pill {
+    border-radius: 16px;
+    padding: 8px 14px;
+    border: 1px solid rgba(17, 83, 127, 0.25);
+    background: #f4f9fd;
+    color: #0d2740;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  .saved-pill.active {
+    background: #d8ebf9;
+    border-color: rgba(17, 83, 127, 0.45);
+  }
+
+  .saved-empty {
+    padding: 26px;
+    color: #49657d;
+  }
+</style>
+
+<section class="saved-shell">
+  <article class="saved-hero">
+    <h1>Saved Posts</h1>
+    <p>{{ viewer_name }}, this screen shows every post you have saved.</p>
+  </article>
+
+  <section class="saved-grid">
+    {% if posts %}
+    {% for p in posts %}
+    <article class="saved-post">
+      <div class="saved-post-inner">
+        <div class="saved-head">
+          <div class="saved-ident">
+            <div class="saved-avatar">
+              {% if p.creator_avatar_url %}
+              <img src="{{ p.creator_avatar_url }}" alt="{{ p.creator_name }}">
+              {% else %}
+              <span>{{ p.creator_name[:1] }}</span>
+              {% endif %}
+            </div>
+            <div>
+              <div class="saved-name"><a href="{{ url_for('discover_creator_profile', creator_slug=p.creator_slug) }}">{{ p.creator_name }}</a></div>
+              <div class="saved-role">{{ p.creator_role|title }}</div>
+              {% if p.tournament_tag %}
+              <div class="hint">#{{ p.tournament_tag }}</div>
+              {% endif %}
+            </div>
+          </div>
+          <div class="saved-follow">
+            <form method="post" action="{{ url_for('discover_follow_creator', creator_slug=p.creator_slug) }}">
+              <button type="submit">{% if p.is_following %}Following{% else %}Follow{% endif %}</button>
+            </form>
+            <div class="hint" style="margin-top:8px; text-align:right;">{{ p.created_at }}</div>
+          </div>
+        </div>
+
+        <div class="saved-media">
+          {% if p.image_url %}
+          <img src="{{ p.image_url }}" alt="Post image">
+          {% else %}
+          <div class="saved-empty">No media attached.</div>
+          {% endif %}
+        </div>
+
+        {% if p.caption %}
+        <p class="saved-caption">{{ p.caption }}</p>
+        {% endif %}
+      </div>
+
+      <div class="saved-actions">
+        <form method="post" action="{{ url_for('discover_like_post', post_id=p.id) }}">
+          <button type="submit" class="saved-pill {% if p.is_liked %}active{% endif %}">Like {{ p.likes_count }}</button>
+        </form>
+        <form method="post" action="{{ url_for('discover_save_post', post_id=p.id) }}">
+          <button type="submit" class="saved-pill {% if p.is_saved %}active{% endif %}">Save {{ p.saves_count }}</button>
+        </form>
+        <span class="saved-pill">{{ p.comments_count }} Comments</span>
+      </div>
+    </article>
+    {% endfor %}
+    {% else %}
+    <article class="saved-post">
+      <div class="saved-empty">No saved posts yet.</div>
+    </article>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

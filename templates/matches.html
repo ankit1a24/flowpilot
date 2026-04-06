@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ tournament }} - Matches{% endblock %}
+
+{% block drawer_actions %}
+{% include "_tournament_drawer.html" %}
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell page-hero menu-host">
+  <button class="drawer-toggle menu-lines-btn" type="button" aria-label="Open menu">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="4" cy="6" r="1.2"></circle>
+      <circle cx="4" cy="12" r="1.2"></circle>
+      <circle cx="4" cy="18" r="1.2"></circle>
+      <line x1="8" y1="6" x2="20" y2="6"></line>
+      <line x1="8" y1="12" x2="20" y2="12"></line>
+      <line x1="8" y1="18" x2="20" y2="18"></line>
+    </svg>
+  </button>
+  <div class="hero-line">
+    <h1>{{ tournament }}</h1>
+  </div>
+  <div class="hero-line">
+    <h2>Match History</h2>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Select Match</h2>
+  {% if matches %}
+  <form method="get" action="{{ url_for('matches_page', tournament=tournament) }}">
+    <label>Match Number</label>
+    <select name="match" onchange="this.form.submit()">
+      {% for m in matches %}
+      <option value="{{ m.match }}" {% if selected_no == m.match %}selected{% endif %}>Match {{ m.match }}</option>
+      {% endfor %}
+    </select>
+  </form>
+  {% else %}
+  <p>No matches yet.</p>
+  {% endif %}
+</section>
+
+{% if selected_match %}
+<section class="card">
+  <div class="match-head">
+    <h2>Match {{ selected_match.match }}</h2>
+    <form method="post" action="{{ url_for('delete_match', tournament=tournament, match_no=selected_match.match) }}" onsubmit="return confirm('Delete match {{ selected_match.match }}?')">
+      <input type="hidden" name="next" value="{{ url_for('matches_page', tournament=tournament) }}">
+      <button class="danger" type="submit">Delete This Match</button>
+    </form>
+  </div>
+  {% if selected_match.context_label %}
+  <p class="hint">Context: {{ selected_match.context_label }}</p>
+  {% endif %}
+  <table>
+    <thead>
+      <tr><th>Team</th><th>Placement</th><th>Kills</th></tr>
+    </thead>
+    <tbody>
+      {% for r in selected_match.results %}
+      <tr>
+        <td>{{ r.team }}</td>
+        <td>{{ r.placement }}</td>
+        <td>{{ r.kills }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

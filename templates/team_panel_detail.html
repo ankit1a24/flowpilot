@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+{% block title %}{{ panel.name }} - Team Panel{% endblock %}
+
+{% block drawer_actions %}
+<a href="{{ url_for('team_panel_home') }}">Back To Team Panels</a>
+<a href="{{ url_for('public_team_panel', code=panel.code) }}" target="_blank">Public Team Page</a>
+<a href="{{ url_for('team_directory') }}">Team Directory</a>
+<a href="{{ url_for('home') }}">Organizer Panel</a>
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell">
+  <div class="hero-line">
+    <h1>{{ panel.name }}</h1>
+  </div>
+  <div class="hero-line">
+    <h2>Team Code {{ panel.code }}</h2>
+  </div>
+</section>
+
+<section class="split">
+  <article class="card">
+    <h2>Identity</h2>
+    {% if panel.logo_url %}
+    <img class="team-logo" src="{{ panel.logo_url }}" alt="{{ panel.name }} logo">
+    {% endif %}
+    <form method="post" action="{{ url_for('team_panel_logo_upload', code=panel.code) }}" enctype="multipart/form-data">
+      <label>Upload Logo</label>
+      <input type="file" name="logo" accept=".png,.jpg,.jpeg,.webp" required>
+      <button type="submit">Save Logo</button>
+    </form>
+    <a class="inline-nav-link" href="{{ url_for('public_team_panel', code=panel.code) }}" target="_blank">Open Public Team Page</a>
+    <p class="hint">Portfolio Link: {{ request.url_root.rstrip('/') }}{{ url_for('public_team_panel', code=panel.code) }}</p>
+  </article>
+
+  <article class="card">
+    <h2>Cumulative Stats</h2>
+    <ul class="plain">
+      <li>Global Rank: {{ rank or '-' }}</li>
+      <li>Followers: {{ followers_count }}</li>
+      <li>Growth 7d: {{ growth.last7 }}</li>
+      <li>Growth 30d: {{ growth.last30 }}</li>
+      <li>Code: {{ panel.code }}</li>
+      <li>Status: {{ panel.status|title }}</li>
+      <li>Verified Tournaments: {{ panel.totals.tournaments }}</li>
+      <li>Wins: {{ panel.totals.wins }}</li>
+      <li>Podiums: {{ panel.totals.podiums }}</li>
+      <li>Points: {{ panel.totals.points }}</li>
+      <li>Kills: {{ panel.totals.kills }}</li>
+      <li>Matches: {{ panel.totals.matches }}</li>
+      <li>Top 3: {{ panel.totals.top3 }}</li>
+    </ul>
+  </article>
+</section>
+
+<section class="card">
+  <h2>Edit Team Panel</h2>
+  <form method="post" action="{{ url_for('team_panel_update', code=panel.code) }}">
+    <label>Team Name</label>
+    <input type="text" name="name" value="{{ panel.name }}" required>
+
+    <label>Short Tag</label>
+    <input type="text" name="tag" value="{{ panel.tag }}">
+
+    <label>Manager / Owner</label>
+    <input type="text" name="manager" value="{{ panel.manager }}">
+
+    <label>Region</label>
+    <input type="text" name="region" value="{{ panel.region }}">
+
+    <label>Status</label>
+    <select name="status">
+      {% for value in ['active', 'inactive', 'recruiting', 'scrim ready', 'tournament ready'] %}
+      <option value="{{ value }}" {% if panel.status == value %}selected{% endif %}>{{ value|title }}</option>
+      {% endfor %}
+    </select>
+
+    <label>Bio</label>
+    <textarea name="bio" rows="4">{{ panel.bio }}</textarea>
+
+    <label>Social Link</label>
+    <input type="url" name="social_link" value="{{ panel.social_link }}" placeholder="https://instagram.com/...">
+
+    <label>Roster (one per line or comma-separated)</label>
+    <textarea name="roster" rows="5">{{ panel.roster | join('\n') }}</textarea>
+
+    <button type="submit">Save Team Panel</button>
+  </form>
+</section>
+
+<section class="split">
+  <article class="card">
+    <h2>Player Profiles</h2>
+    {% if panel.player_profiles %}
+    <ul class="plain">
+      {% for row in panel.player_profiles %}
+      <li>
+        <strong><a href="{{ url_for('public_team_player_profile', code=panel.code, player_slug=row.slug) }}" target="_blank">{{ row.name }}</a></strong>
+        <div class="hint">{{ row.role or 'Role not set' }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="hint">Add roster members first.</p>
+    {% endif %}
+  </article>
+
+  <article class="card">
+    <h2>Save Player Profile</h2>
+    <form method="post" action="{{ url_for('save_team_player_profile', code=panel.code) }}">
+      <label>Player Name</label>
+      <input type="text" name="name" placeholder="Roster player name" required>
+      <label>Role</label>
+      <input type="text" name="role" placeholder="IGL / Entry / Support">
+      <label>Bio</label>
+      <textarea name="bio" rows="3"></textarea>
+      <label>Social Link</label>
+      <input type="url" name="social_link" placeholder="https://instagram.com/...">
+      <button type="submit">Save Player</button>
+    </form>
+  </article>
+</section>
+
+<section class="split">
+  <article class="card">
+    <h2>Sponsor Showcase</h2>
+    {% if panel.sponsors %}
+    <ul class="plain">
+      {% for row in panel.sponsors %}
+      <li>
+        <strong>{{ row.name }}</strong>
+        {% if row.link %}<div><a class="inline-nav-link" href="{{ row.link }}" target="_blank">Open Sponsor Link</a></div>{% endif %}
+        <form method="post" action="{{ url_for('delete_team_sponsor', code=panel.code, sponsor_id=row.id) }}">
+          <button type="submit" class="danger">Remove</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="hint">No sponsors added yet.</p>
+    {% endif %}
+  </article>
+
+  <article class="card">
+    <h2>Add Sponsor</h2>
+    <form method="post" action="{{ url_for('add_team_sponsor', code=panel.code) }}" enctype="multipart/form-data">
+      <label>Sponsor Name</label>
+      <input type="text" name="name" required>
+      <label>Sponsor Link</label>
+      <input type="url" name="link" placeholder="https://...">
+      <label>Sponsor Logo</label>
+      <input type="file" name="logo" accept=".png,.jpg,.jpeg,.webp">
+      <button type="submit">Add Sponsor</button>
+    </form>
+  </article>
+</section>
+
+<section class="card">
+  <h2>Achievements</h2>
+  {% if panel.achievements %}
+  <ul class="plain">
+    {% for row in panel.achievements %}
+    <li><strong>{{ row.title }}</strong>: {{ row.reason }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="hint">No achievements unlocked yet.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Pending Organizer Requests</h2>
+  {% if panel.pending_requests %}
+  <table>
+    <thead>
+      <tr>
+        <th>Tournament</th>
+        <th>Organizer</th>
+        <th>Placement</th>
+        <th>Points</th>
+        <th>Kills</th>
+        <th>Trust</th>
+        <th>Proof</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in panel.pending_requests %}
+      <tr>
+        <td>{{ row.tournament }}</td>
+        <td>{{ row.organizer }}</td>
+        <td>{{ row.placement or '-' }}</td>
+        <td>{{ row.points }}</td>
+        <td>{{ row.kills }}</td>
+        <td>{{ row.organizer_score.tier if row.organizer_score else '-' }} / {{ row.organizer_score.final if row.organizer_score else 0 }}</td>
+        <td>
+          {% if row.proof_path %}
+          <a class="inline-nav-link" href="{{ url_for('static', filename=row.proof_path) }}" target="_blank">Open Proof</a>
+          {% else %}
+          -
+          {% endif %}
+        </td>
+        <td>
+          <form method="post" action="{{ url_for('approve_team_panel_request', code=panel.code, request_id=row.id) }}">
+            <button type="submit">Approve</button>
+          </form>
+          <form method="post" action="{{ url_for('reject_team_panel_request', code=panel.code, request_id=row.id) }}">
+            <button type="submit" class="danger">Reject</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="hint">No pending organizer pushes.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Verified Performance History</h2>
+  {% if panel.performances %}
+  <table>
+    <thead>
+      <tr>
+        <th>Tournament</th>
+        <th>Organizer</th>
+        <th>Placement</th>
+        <th>Points</th>
+        <th>Kills</th>
+        <th>Matches</th>
+        <th>Trust</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in panel.performances %}
+      <tr>
+        <td>{{ row.tournament }}</td>
+        <td>{{ row.organizer }}</td>
+        <td>{{ row.placement or '-' }}</td>
+        <td>{{ row.points }}</td>
+        <td>{{ row.kills }}</td>
+        <td>{{ row.matches }}</td>
+        <td>{{ row.organizer_score.tier if row.organizer_score else '-' }} / {{ row.organizer_score.final if row.organizer_score else 0 }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="hint">No verified organizer performances yet.</p>
+  {% endif %}
+</section>
+
+<section class="split">
+  <article class="card">
+    <h2>Performance Timeline</h2>
+    {% if timeline %}
+    <table>
+      <thead>
+        <tr><th>Event</th><th>Points</th><th>Kills</th><th>Placement</th></tr>
+      </thead>
+      <tbody>
+        {% for row in timeline %}
+        <tr>
+          <td>{{ row.label }}</td>
+          <td>{{ row.points }}</td>
+          <td>{{ row.kills }}</td>
+          <td>{{ row.placement or '-' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="hint">Timeline appears after verified results are approved.</p>
+    {% endif %}
+  </article>
+
+  <article class="card">
+    <h2>Roster History</h2>
+    {% if panel.roster_history %}
+    <ul class="plain">
+      {% for row in panel.roster_history|reverse %}
+      <li>
+        <strong>{{ row.label or 'Roster Update' }}</strong>
+        <div class="hint">{{ row.effective_from }}</div>
+        <div>{{ row.players | join(', ') }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="hint">No roster history yet.</p>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}

@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block title %}{{ tournament }} - Tournament{% endblock %}
+
+{% block drawer_actions %}
+{% include "_tournament_drawer.html" %}
+{% endblock %}
+
+{% block content %}
+<section class="hero-shell page-hero menu-host">
+  <button class="drawer-toggle menu-lines-btn" type="button" aria-label="Open menu">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="4" cy="6" r="1.2"></circle>
+      <circle cx="4" cy="12" r="1.2"></circle>
+      <circle cx="4" cy="18" r="1.2"></circle>
+      <line x1="8" y1="6" x2="20" y2="6"></line>
+      <line x1="8" y1="12" x2="20" y2="12"></line>
+      <line x1="8" y1="18" x2="20" y2="18"></line>
+    </svg>
+  </button>
+  <div class="hero-line">
+    <h1>{{ tournament }}</h1>
+  </div>
+  <div class="hero-line">
+    <h2>Tournament Control Center</h2>
+  </div>
+</section>
+
+<section class="split">
+  <article class="card">
+    <h2>Add Match</h2>
+    <label>Match Context (Round/Lobby)</label>
+    <select id="match-context-select">
+      <option value="">All Teams (No Lobby Filter)</option>
+      {% for c in context_options %}
+      <option value="{{ c.id }}" {% if selected_context_id == c.id %}selected{% endif %}>{{ c.label }}</option>
+      {% endfor %}
+    </select>
+    <p class="hint">Choose a lobby like <code>Round 1 - Lobby 2</code> to restrict team entry to that lobby only.</p>
+
+    <hr>
+    <h2>Lobby Player Mapping (For Better OCR)</h2>
+    <p class="hint">Upload lobby screenshot, map player IDs to teams in selected lobby, then end-screen OCR can identify team points better.</p>
+    <form method="post" action="{{ url_for('read_lobby_players_from_screenshot', tournament=tournament) }}" enctype="multipart/form-data">
+      <input type="hidden" name="next" value="{{ url_for('tournament', tournament=tournament) }}">
+      <input class="match-context-hidden" type="hidden" name="match_context_id" value="{{ selected_context_id or '' }}">
+      <label>Lobby Screenshot</label>
+      <input type="file" name="lobby_screenshot" accept=".png,.jpg,.jpeg,.webp" required>
+      <button type="submit">Read Players From Lobby Screenshot</button>
+    </form>
+
+    {% if selected_context %}
+      <p class="hint">Selected Lobby: <strong>{{ selected_context.label }}</strong></p>
+      {% if detected_players %}
+      <form method="post" action="{{ url_for('save_lobby_player_mapping', tournament=tournament) }}">
+        <input type="hidden" name="next" value="{{ url_for('tournament', tournament=tournament) }}">
+        <input class="match-context-hidden" type="hidden" name="match_context_id" value="{{ selected_context_id or '' }}">
+        <table>
+          <thead>
+            <tr><th>Slot</th><th>Slot Crop</th><th>Player ID (optional)</th><th>Team</th></tr>
+          </thead>
+          <tbody>
+            {% for p in detected_players %}
+            <tr>
+              <td>{{ p.slot }}</td>
+              <td>
+                {% if p.preview_url %}
+                <img src="{{ p.preview_url }}" alt="Slot {{ p.slot }}" class="slot-thumb">
+                {% else %}
+                <span class="hint">No preview</span>
+                {% endif %}
+                <input type="hidden" name="player_alias_ocr" value="{{ p.alias }}">
+              </td>
+              <td>
+                <textarea name="player_alias_user" rows="4" placeholder="One player per line">{{ p.alias }}</textarea>
+              </td>
+              <td>
+                <select name="player_team">
+                  <option value="">Skip</option>
+                  {% for t in selected_context.teams %}
+                  <option value="{{ t }}">{{ t }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <label>Manual Alias Lines (optional)</label>
+        <textarea name="manual_alias_lines" rows="4" placeholder="alias,team&#10;drxauraa,DRX ESP"></textarea>
+        <p class="hint">If OCR misses players, add them manually above using <code>player_id,team</code>.</p>
+        <button type="submit">Save Lobby Player Mapping</button>
+      </form>
+      {% endif %}
+    {% endif %}
+
+    {% if alias_map %}
+    <table>
+      <thead><tr><th>Alias</th><th>Team</th></tr></thead>
+      <tbody>
+        {% for alias, team in alias_map.items() %}
+        <tr><td>{{ alias }}</td><td>{{ team }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+
+    <hr>
+    <form method="post" action="{{ url_for('ocr_match_from_screenshot', tournament=tournament) }}" enctype="multipart/form-data">
+      <input type="hidden" name="next" value="{{ url_for('tournament', tournament=tournament) }}">
+      <input class="match-context-hidden" type="hidden" name="match_context_id" value="{{ selected_context_id or '' }}">
+      <label>Auto Read Screenshot (OCR)</label>
+      <input type="file" name="screenshot" accept=".png,.jpg,.jpeg,.webp" required>
+      <button type="submit">Read Screenshot</button>
+    </form>
+    <p class="hint">Format: <code>Team,Placement,Kills</code> one row per line.</p>
+    <form method="post" action="{{ url_for('add_match', tournament=tournament) }}">
+      <input class="match-context-hidden" type="hidden" name="match_context_id" value="{{ selected_context_id or '' }}">
+      <textarea name="rows" rows="10" placeholder="Team Alpha,1,8&#10;Team Bravo,2,5">{{ ocr_prefill or "" }}</textarea>
+      <button type="submit">Record Match</button>
+    </form>
+
+    <hr>
+    <h2>Quick Entry (One By One)</h2>
+    <form method="post" action="{{ url_for('add_match_builder_entry', tournament=tournament) }}">
+      <input type="hidden" name="next" value="{{ url_for('tournament', tournament=tournament) }}">
+      <input class="match-context-hidden" type="hidden" name="match_context_id" value="{{ selected_context_id or '' }}">
+      <label>Team Name</label>
+      <input name="team_name" list="team-name-options" type="text" placeholder="Start typing team name" required>
+      <datalist id="team-name-options">
+        {% for t in teams %}
+        <option value="{{ t[0] }}">
+        {% endfor %}
+      </datalist>
+
+      <label>Placement</label>
+      <input name="placement" type="number" min="1" step="1" placeholder="1" required>
+
+      <label>Kills</label>
+      <input name="kills" type="number" min="0" step="1" placeholder="0" required>
+
+      <button type="submit">Add Points</button>
+    </form>
+
+    <div class="action-grid">
+      <form method="post" action="{{ url_for('undo_match_builder_entry', tournament=tournament) }}">
+        <input type="hidden" name="next" value="{{ url_for('tournament', tournament=tournament) }}">
+        <button class="danger" type="submit">Undo Last Team</button>
+      </form>
+      <form method="post" action="{{ url_for('finish_match_builder', tournament=tournament) }}">
+        <input type="hidden" name="next" value="{{ url_for('tournament', tournament=tournament) }}">
+        <input class="match-context-hidden" type="hidden" name="match_context_id" value="{{ selected_context_id or '' }}">
+        <button type="submit">Finish Match</button>
+      </form>
+    </div>
+
+    {% if builder_entries %}
+    <table>
+      <thead>
+        <tr><th>Team</th><th>Placement</th><th>Kills</th></tr>
+      </thead>
+      <tbody>
+        {% for e in builder_entries %}
+        <tr>
+          <td>{{ e.team }}</td>
+          <td>{{ e.placement }}</td>
+          <td>{{ e.kills }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="hint">No team entries yet for current in-progress match.</p>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('delete_last_match', tournament=tournament) }}" onsubmit="return confirm('Delete last match?')">
+      <input type="hidden" name="next" value="{{ url_for('matches_page', tournament=tournament) }}">
+      <button class="danger" type="submit">Delete Last Match</button>
+    </form>
+    <a class="inline-nav-link" href="{{ url_for('matches_page', tournament=tournament) }}">Open Match History Screen</a>
+    <a class="inline-nav-link" href="{{ url_for('exports_page', tournament=tournament) }}">Open Exports Screen</a>
+  </article>
+
+  <article class="card">
+    <h2>Leaderboard</h2>
+    <div class="lb-slider" data-lb-table data-page-size="8">
+      <div class="lb-slider-head">
+        <button type="button" class="lb-nav" data-lb-prev>&larr; Prev</button>
+        <div class="hint" data-lb-indicator>Page 1 / 1</div>
+        <button type="button" class="lb-nav" data-lb-next>Next &rarr;</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>#</th><th>Team</th><th>Pts</th><th>Kills</th><th>Matches</th><th>Top 3</th></tr>
+        </thead>
+        <tbody>
+          {% for row in leaderboard %}
+          <tr>
+            <td>{{ row.rank }}</td>
+            <td><a href="{{ url_for('team_profile', tournament=tournament, team_name=row.team) }}">{{ row.team }}</a></td>
+            <td>{{ row.points }}</td>
+            <td>{{ row.kills }}</td>
+            <td>{{ row.matches }}</td>
+            <td>{{ row.top3 }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+</section>
+
+<script>
+  (function () {
+    const select = document.getElementById("match-context-select");
+    if (!select) return;
+    const fields = document.querySelectorAll(".match-context-hidden");
+    function sync() {
+      fields.forEach((f) => {
+        f.value = select.value || "";
+      });
+    }
+    select.addEventListener("change", sync);
+    sync();
+  })();
+</script>
+
+{% endblock %}

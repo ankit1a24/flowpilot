@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Tournament Manager{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('app_logo') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="{{ url_for('discover') }}">
+        <span class="brand-chip">
+          <img src="{{ url_for('app_logo') }}" alt="Flowpilot logo">
+        </span>
+        <span class="brand-text">flowpilot</span>
+      </a>
+      <div class="top-right">
+        <a class="top-auth-btn" href="{{ url_for('home') }}">Organisors</a>
+        <a class="top-auth-btn" href="{% if auth_logged_in %}{{ url_for('team_panel_home') }}{% else %}{{ url_for('auth_page', next='/teams/panel') }}{% endif %}">Teams</a>
+        <a class="top-auth-btn" href="{{ url_for('recruitment_board') }}">Recruitment</a>
+        {% if auth_logged_in %}
+        <a class="top-auth-btn" href="{{ url_for('notifications_page') }}">Notifications{% if auth_unread_notifications %} ({{ auth_unread_notifications }}){% endif %}</a>
+        {% endif %}
+        {% if auth_logged_in %}
+        <span class="auth-chip">{{ auth_user.username }}</span>
+        <form method="post" action="{{ url_for('auth_logout') }}" class="top-auth-form">
+          <button type="submit" class="top-auth-btn">Logout</button>
+        </form>
+        {% else %}
+        <a class="top-auth-btn" href="{{ url_for('auth_page') }}">Login</a>
+        {% endif %}
+        <a class="profile-circle profile-link" href="{% if auth_logged_in %}{{ url_for('my_identity_page') }}{% else %}{{ url_for('auth_page', next='/me') }}{% endif %}" aria-label="Profile" title="Your Identity">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <div id="app-drawer-overlay" class="drawer-overlay"></div>
+  <aside id="app-drawer" class="app-drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <strong>Menu</strong>
+      <button id="drawer-close" type="button" class="drawer-close" aria-label="Close menu">&times;</button>
+    </div>
+    <nav class="drawer-nav">
+      {% block drawer_actions %}{% endblock %}
+      <a href="{{ url_for('home') }}">Organizer Panel</a>
+      <a href="{{ url_for('team_panel_home') }}">Team Panel</a>
+      <a href="{{ url_for('team_directory') }}">Team Directory</a>
+      <a href="{{ url_for('recruitment_board') }}">Recruitment</a>
+      {% if auth_logged_in %}
+      <a href="{{ url_for('notifications_page') }}">Notifications{% if auth_unread_notifications %} ({{ auth_unread_notifications }}){% endif %}</a>
+      {% endif %}
+      <a href="{{ url_for('my_identity_page') }}">Your Identity</a>
+      <a href="{{ url_for('discover') }}">Discover</a>
+      {% if auth_logged_in %}
+      <form method="post" action="{{ url_for('auth_logout') }}">
+        <button type="submit">Logout</button>
+      </form>
+      {% else %}
+      <a href="{{ url_for('auth_page') }}">Login</a>
+      {% endif %}
+    </nav>
+  </aside>
+
+  <main class="wrap">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="alerts">
+          {% for category, message in messages %}
+            <div class="alert {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <script>
+    (function () {
+      const drawer = document.getElementById("app-drawer");
+      const overlay = document.getElementById("app-drawer-overlay");
+      const closeBtn = document.getElementById("drawer-close");
+      const toggles = document.querySelectorAll(".drawer-toggle");
+
+      function openDrawer() {
+        if (!drawer) return;
+        drawer.classList.add("open");
+        overlay.classList.add("open");
+        drawer.setAttribute("aria-hidden", "false");
+      }
+
+      function closeDrawer() {
+        if (!drawer) return;
+        drawer.classList.remove("open");
+        overlay.classList.remove("open");
+        drawer.setAttribute("aria-hidden", "true");
+      }
+
+      toggles.forEach((btn) => btn.addEventListener("click", openDrawer));
+      const drawerLinks = document.querySelectorAll(".drawer-nav a");
+      drawerLinks.forEach((a) =>
+        a.addEventListener("click", () => {
+          closeDrawer();
+        })
+      );
+      if (overlay) overlay.addEventListener("click", closeDrawer);
+      if (closeBtn) closeBtn.addEventListener("click", closeDrawer);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeDrawer();
+      });
+
+      // Make all data tables responsive without per-template changes.
+      const tables = document.querySelectorAll("main table");
+      tables.forEach((tbl) => {
+        if (tbl.parentElement && tbl.parentElement.classList.contains("table-wrap")) return;
+        const w = document.createElement("div");
+        w.className = "table-wrap";
+        tbl.parentNode.insertBefore(w, tbl);
+        w.appendChild(tbl);
+      });
+
+      // Simple submit feedback for all forms with buttons.
+      const forms = document.querySelectorAll("main form");
+      forms.forEach((f) => {
+        f.addEventListener("submit", () => {
+          const btn = f.querySelector("button[type='submit'], button:not([type])");
+          if (!btn || btn.dataset.busy === "1") return;
+          btn.dataset.busy = "1";
+          btn.classList.add("is-loading");
+          btn.disabled = true;
+          const prev = btn.textContent;
+          btn.dataset.prevText = prev || "";
+          btn.textContent = "Please wait...";
+        });
+      });
+
+      // Generic leaderboard table pager (slide view for long tables).
+      const pagers = document.querySelectorAll("[data-lb-table]");
+      pagers.forEach((box) => {
+        const tbody = box.querySelector("tbody");
+        const rows = tbody ? Array.from(tbody.querySelectorAll("tr")) : [];
+        const prev = box.querySelector("[data-lb-prev]");
+        const next = box.querySelector("[data-lb-next]");
+        const indicator = box.querySelector("[data-lb-indicator]");
+        if (!rows.length || !prev || !next || !indicator) return;
+        const pageSize = Math.max(1, parseInt(box.getAttribute("data-page-size") || "8", 10) || 8);
+        const total = Math.max(1, Math.ceil(rows.length / pageSize));
+        let page = 0;
+        function renderPage() {
+          const start = page * pageSize;
+          const end = start + pageSize;
+          rows.forEach((r, i) => {
+            r.style.display = i >= start && i < end ? "" : "none";
+          });
+          indicator.textContent = `Page ${page + 1} / ${total}`;
+          prev.disabled = page <= 0;
+          next.disabled = page >= total - 1;
+        }
+        prev.addEventListener("click", () => {
+          if (page > 0) {
+            page -= 1;
+            renderPage();
+          }
+        });
+        next.addEventListener("click", () => {
+          if (page < total - 1) {
+            page += 1;
+            renderPage();
+          }
+        });
+        renderPage();
+      });
+    })();
+  </script>
+</body>
+</html>
